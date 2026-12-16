@@ -1,12 +1,36 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
     <head>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/0.9.0/p5.js"></script>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>A* Pathfinding · p5.js sketches</title>
+        <link rel="stylesheet" href="../shared/sketch.css">
+        <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+        <script src="../shared/fit-canvas.js"></script>
+        <script src="scripts/pathfinding.js"></script>
+        <script src="scripts/maze.js"></script>
         <script src="scripts/main.js"></script>
-        <script src="scripts/node.js"></script>
-        <script src="scripts/astar.js"></script>
-        <link rel="stylesheet" type="text/css" href="css/styles.css">
     </head>
     <body>
-
+        <header class="topbar">
+            <a href="../">&larr; All sketches</a>
+            <h1>A* Pathfinding Visualizer</h1>
+        </header>
+        <div class="toolbar">
+            <select id="algorithm" aria-label="Algorithm">
+                <option value="astar">A*</option>
+                <option value="dijkstra">Dijkstra</option>
+                <option value="greedy">Greedy best-first</option>
+            </select>
+            <button id="run">Run</button>
+            <button id="step">Step</button>
+            <label for="speed">Speed</label>
+            <input id="speed" type="range" min="1" max="10" value="5">
+            <button id="maze">New maze</button>
+            <button id="clear">Clear walls</button>
+            <span id="stats" class="stat"></span>
+        </div>
+        <main id="stage"></main>
+        <p class="controls">Click and drag to draw or erase walls &middot; drag the <span style="color:#3ccf7a">green</span> start and <span style="color:#ff5d73">red</span> goal &middot; <kbd>Space</kbd> run/pause &middot; <kbd>M</kbd> new maze</p>
     </body>
 </html>

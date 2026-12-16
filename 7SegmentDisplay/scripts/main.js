@@ -54,7 +54,7 @@ function setup()
 function setClockMode(enabled)
 {
     clockMode = enabled
-    clockButton.toggleClass('active', enabled)
+    clockButton.elt.classList.toggle('active', enabled)
 }
 
 // Right-aligns the text in the display, like a calculator.

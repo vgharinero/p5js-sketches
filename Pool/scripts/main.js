@@ -12,7 +12,7 @@ const FOOT_SPOT = { X: 820, Y: 350 }
 
 const MAX_POWER = 22
 const POWER_PER_PIXEL = 0.12
-const SUBSTEPS = 8
+const SUBSTEPS = 16
 
 let balls = []
 let cueBall
@@ -36,14 +36,17 @@ function rack()
     // A standard triangle: 8 in the middle, a solid and a stripe in the back corners.
     const order = [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 15, 7]
 
+    // A perfectly regular rack behaves like a Newton's cradle: the impulse runs down
+    // one edge and only the corner ball moves. A tiny random jitter, like a real
+    // rack's imperfections, makes the break scatter.
     let i = 0
-    const spacing = BALL_RADIUS * 2 + 0.5
+    const spacing = BALL_RADIUS * 2 + 1
     for (let row = 0; row < 5; row++)
     {
         for (let k = 0; k <= row; k++)
         {
-            const X = FOOT_SPOT.X + row * spacing * Math.sqrt(3) / 2
-            const Y = FOOT_SPOT.Y + (k - row / 2) * spacing
+            const X = FOOT_SPOT.X + row * spacing * Math.sqrt(3) / 2 + random(-0.5, 0.5)
+            const Y = FOOT_SPOT.Y + (k - row / 2) * spacing + random(-0.5, 0.5)
             balls.push(new Ball(order[i++], X, Y))
         }
     }
@@ -85,13 +88,21 @@ function updatePhysics()
         const active = balls.filter(ball => !ball.potted)
         active.forEach(ball => ball.move(step))
 
+        // Collisions are resolved one pair at a time. Shuffling the order each step
+        // stops the solver from always pushing the impulse down the same line of balls.
+        const pairs = []
         for (let i = 0; i < active.length; i++)
         {
             for (let j = i + 1; j < active.length; j++)
             {
-                hardestHit = Math.max(hardestHit, active[i].collideWith(active[j]))
+                pairs.push([active[i], active[j]])
             }
         }
+        shuffle(pairs, true)
+        pairs.forEach(([a, b]) =>
+        {
+            hardestHit = Math.max(hardestHit, a.collideWith(b))
+        })
 
         active.forEach(ball =>
         {
@@ -188,12 +199,17 @@ function drawCue()
 {
     const shot = shotFromMouse()
 
-    // Aim guide
+    // Aim guide, kept inside the felt
+    drawingContext.save()
+    drawingContext.beginPath()
+    drawingContext.rect(FELT.left, FELT.top, FELT.right - FELT.left, FELT.bottom - FELT.top)
+    drawingContext.clip()
     stroke(255, 90)
     strokeWeight(1.5)
     drawingContext.setLineDash([6, 8])
-    line(cueBall.X, cueBall.Y, cueBall.X + shot.dirX * 900, cueBall.Y + shot.dirY * 900)
+    line(cueBall.X, cueBall.Y, cueBall.X + shot.dirX * 1200, cueBall.Y + shot.dirY * 1200)
     drawingContext.setLineDash([])
+    drawingContext.restore()
 
     // Cue stick, pulled back further for more power
     const gap = BALL_RADIUS + 6 + shot.power * 3

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>p5.js Sketches</title>
+        <meta name="description" content="Browser games and algorithm visualizations built with p5.js: an A* pathfinding visualizer, a platformer, pool physics and more.">
+        <style>
+            :root {
+                --bg: #0f1115;
+                --card: #161a21;
+                --card-hover: #1b2029;
+                --border: #23262e;
+                --text: #e6e8ec;
+                --muted: #8b909a;
+                --accent: #6cb6ff;
+                font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+                color-scheme: dark;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--text);
+                line-height: 1.5;
+            }
+
+            .page {
+                max-width: 1120px;
+                margin: 0 auto;
+                padding: 56px 24px 72px;
+            }
+
+            header {
+                margin-bottom: 40px;
+            }
+
+            h1 {
+                margin: 0 0 8px;
+                font-size: clamp(28px, 4vw, 40px);
+                letter-spacing: -0.02em;
+            }
+
+            .lead {
+                margin: 0;
+                max-width: 640px;
+                color: var(--muted);
+                font-size: 17px;
+            }
+
+            .lead a,
+            footer a {
+                color: var(--accent);
+                text-decoration: none;
+            }
+
+            .lead a:hover,
+            footer a:hover {
+                text-decoration: underline;
+            }
+
+            .grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+                gap: 20px;
+            }
+
+            .card {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                overflow: hidden;
+                transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+            }
+
+            .card:hover {
+                transform: translateY(-3px);
+                border-color: #343a46;
+                background: var(--card-hover);
+            }
+
+            .card img {
+                display: block;
+                width: 100%;
+                aspect-ratio: 16 / 10;
+                object-fit: cover;
+                background: #000;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .card.portrait img {
+                object-fit: contain;
+            }
+
+            .card .body {
+                display: flex;
+                flex-direction: column;
+                flex: 1;
+                padding: 16px 18px 18px;
+            }
+
+            .card h2 {
+                margin: 0 0 6px;
+                font-size: 18px;
+            }
+
+            /* The whole card is the link to the sketch. */
+            .card h2 a {
+                color: inherit;
+                text-decoration: none;
+            }
+
+            .card h2 a::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+            }
+
+            .card p {
+                margin: 0 0 14px;
+                color: var(--muted);
+                font-size: 14.5px;
+            }
+
+            .meta {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px;
+                margin-top: auto;
+            }
+
+            .tag {
+                padding: 2px 9px;
+                border-radius: 999px;
+                background: #222833;
+                color: #b9c0cc;
+                font-size: 12px;
+            }
+
+            .source {
+                position: relative;
+                z-index: 1;
+                margin-left: auto;
+                color: var(--muted);
+                font-size: 13px;
+                text-decoration: none;
+            }
+
+            .source:hover {
+                color: var(--accent);
+            }
+
+            .featured {
+                grid-column: 1 / -1;
+            }
+
+            @media (min-width: 760px) {
+                .featured {
+                    flex-direction: row;
+                }
+
+                .featured img {
+                    width: 58%;
+                    aspect-ratio: auto;
+                    border-bottom: none;
+                    border-right: 1px solid var(--border);
+                }
+
+                .featured .body {
+                    padding: 28px;
+                    justify-content: center;
+                }
+
+                .featured h2 {
+                    font-size: 24px;
+                }
+
+                .featured p {
+                    font-size: 15.5px;
+                }
+            }
+
+            .badge {
+                align-self: flex-start;
+                margin-bottom: 10px;
+                padding: 2px 10px;
+                border-radius: 999px;
+                background: rgba(108, 182, 255, 0.14);
+                color: var(--accent);
+                font-size: 12px;
+                font-weight: 600;
+            }
+
+            footer {
+                margin-top: 48px;
+                color: var(--muted);
+                font-size: 14px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="page">
+            <header>
+                <h1>p5.js Sketches</h1>
+                <p class="lead">
+                    Browser games and algorithm visualizations built with
+                    <a href="https://p5js.org">p5.js</a>. I first wrote them in 2019 to practise programming and
+                    came back to them in 2026 to finish and polish them. Every sketch runs right here in the browser.
+                </p>
+            </header>
+
+            <main class="grid">
+                <article class="card featured">
+                    <img src="AStar/preview.png" alt="A maze with the explored cells shaded blue and the shortest path drawn in yellow">
+                    <div class="body">
+                        <span class="badge">Featured</span>
+                        <h2><a href="AStar/">A* Pathfinding Visualizer</a></h2>
+                        <p>
+                            Watch A*, Dijkstra and greedy best-first search explore a maze one node at a time.
+                            Draw walls, drag the start and goal, and the path re-routes live. The pathfinding
+                            is tested against a breadth-first search reference.
+                        </p>
+                        <div class="meta">
+                            <span class="tag">Algorithms</span>
+                            <span class="tag">Interactive</span>
+                            <span class="tag">Unit tested</span>
+                            <a class="source" href="https://github.com/vgharinero/P5JSProjects/tree/master/AStar">Source &rarr;</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <img src="ElementShooter/preview.png" alt="A fire creature shooting fireballs at spiky elemental enemies">
+                    <div class="body">
+                        <h2><a href="ElementShooter/">Element Shooter</a></h2>
+                        <p>A side-scrolling shooter built on a rock-paper-scissors type system. Switch between three elemental creatures, each with its own level and health.</p>
+                        <div class="meta">
+                            <span class="tag">Game</span>
+                            <span class="tag">Particles</span>
+                            <a class="source" href="https://github.com/vgharinero/P5JSProjects/tree/master/ElementShooter">Source &rarr;</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <img src="Platformer/preview.png" alt="A small red character jumping between platforms over spikes">
+                    <div class="body">
+                        <h2><a href="Platformer/">Platformer</a></h2>
+                        <p>A tile-based platformer level with frame-rate independent physics, coyote time, jump buffering and a scrolling camera.</p>
+                        <div class="meta">
+                            <span class="tag">Game</span>
+                            <span class="tag">Physics</span>
+                            <a class="source" href="https://github.com/vgharinero/P5JSProjects/tree/master/Platformer">Source &rarr;</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <img src="Pool/preview.png" alt="A pool table after the break with the cue lined up behind the cue ball">
+                    <div class="body">
+                        <h2><a href="Pool/">Pool</a></h2>
+                        <p>A full 15-ball rack with elastic collisions, cushions, pockets and a pull-back cue. A free-play table to practise your break.</p>
+                        <div class="meta">
+                            <span class="tag">Game</span>
+                            <span class="tag">Physics</span>
+                            <a class="source" href="https://github.com/vgharinero/P5JSProjects/tree/master/Pool">Source &rarr;</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card portrait">
+                    <img src="SkyHopper/preview.png" alt="A paper plane flying between stone pillars at dusk">
+                    <div class="body">
+                        <h2><a href="SkyHopper/">Sky Hopper</a></h2>
+                        <p>A one-button arcade game: keep a paper plane in the air between stone pillars. The sky follows your local time of day.</p>
+                        <div class="meta">
+                            <span class="tag">Game</span>
+                            <span class="tag">Procedural art</span>
+                            <a class="source" href="https://github.com/vgharinero/P5JSProjects/tree/master/SkyHopper">Source &rarr;</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card portrait">
+                    <img src="BrickBreaker/preview.png" alt="Rows of coloured bricks with some knocked out and a ball in play">
+                    <div class="body">
+                        <h2><a href="BrickBreaker/">Brick Breaker</a></h2>
+                        <p>The classic paddle-and-ball game, with lives, levels and a paddle that lets you aim your bounce.</p>
+                        <div class="meta">
+                            <span class="tag">Game</span>
+                            <a class="source" href="https://github.com/vgharinero/P5JSProjects/tree/master/BrickBreaker">Source &rarr;</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card portrait">
+                    <img src="Snake/preview.png" alt="A long white snake heading towards a red food square">
+                    <div class="body">
+                        <h2><a href="Snake/">Snake</a></h2>
+                        <p>Grid-based Snake with wrap-around edges, buffered turns and a saved best score.</p>
+                        <div class="meta">
+                            <span class="tag">Game</span>
+                            <a class="source" href="https://github.com/vgharinero/P5JSProjects/tree/master/Snake">Source &rarr;</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <img src="7SegmentDisplay/preview.png" alt="Six red seven-segment digits showing 2019">
+                    <div class="body">
+                        <h2><a href="7SegmentDisplay/">7-Segment Display</a></h2>
+                        <p>A six-digit LED-style display drawn from triangles and rectangles. Type numbers or hex, or switch to clock mode.</p>
+                        <div class="meta">
+                            <span class="tag">Drawing</span>
+                            <span class="tag">UI</span>
+                            <a class="source" href="https://github.com/vgharinero/P5JSProjects/tree/master/7SegmentDisplay">Source &rarr;</a>
+                        </div>
+                    </div>
+                </article>
+            </main>
+
+            <footer>
+                Source on <a href="https://github.com/vgharinero/P5JSProjects">GitHub</a> &middot; MIT licensed
+            </footer>
+        </div>
+    </body>
+</html>

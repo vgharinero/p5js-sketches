@@ -1,5 +1,5 @@
 const BALL_RADIUS = 15
-const FRICTION = 0.988 // velocity kept per physics step
+const FRICTION = 0.991 // velocity kept per physics step
 const MIN_SPEED = 0.02
 const CUSHION_RESTITUTION = 0.8
 

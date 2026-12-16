@@ -1,20 +1,28 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
     <head>
-        <script src="scripts/p5.js"></script>
-        <script src="scripts/p5.sound.js"></script>
-        <script src="scripts/main.js"></script>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Element Shooter · p5.js sketches</title>
+        <link rel="stylesheet" href="../shared/sketch.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+        <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+        <script src="../shared/fit-canvas.js"></script>
+        <script src="../shared/sfx.js"></script>
+        <script src="scripts/types.js"></script>
+        <script src="scripts/effects.js"></script>
         <script src="scripts/player.js"></script>
         <script src="scripts/enemy.js"></script>
         <script src="scripts/bullet.js"></script>
-        <script src="scripts/cameraShaker.js"></script>
-        <link rel="stylesheet" type="text/css" href="styles.css">
-        <link href="https://fonts.googleapis.com/css?family=Press+Start+2P&display=swap" rel="stylesheet">
+        <script src="scripts/main.js"></script>
     </head>
     <body>
-        <div class="main_menu" id="main_menu">
-            <img src="sprites/TITLE.png" class="title">
-            <button onclick="setUpGame()" class="button">Play</button>
-            <button class="button">Info</button>
-        </div>
+        <header class="topbar">
+            <a href="../">&larr; All sketches</a>
+            <h1>Element Shooter</h1>
+        </header>
+        <main id="stage"></main>
+        <p class="controls"><kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to move &middot; hold <kbd>Space</kbd> to shoot &middot; <kbd>X</kbd> or <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to switch element &middot; <kbd>Enter</kbd> to start</p>
     </body>
 </html>

@@ -1,163 +1,267 @@
-// VARIABLES
-const width = 288 
-const height = 512
+const WIDTH = 400
+const HEIGHT = 600
+const GROUND_HEIGHT = 80
 
-const floor_height = 112
+const BASE_SPEED = 150
+const SPEED_PER_POINT = 4
+const PILLAR_SPACING = 230
 
-let bg_image, floor_image, start_image, pipe_image, pipe_image_rotated
+// Colours for each time of day. The 2019 version also switched between a day
+// and a night background based on the clock; this keeps that idea.
+const PALETTES = {
+    dawn: { skyTop: '#f6a28c', skyBottom: '#fde2c0', pillar: '#8a7f8f', pillarLight: '#a99eac', pillarDark: '#6c6271', ground: '#7a9a6b', groundDark: '#5d7b52', text: '#ffffff' },
+    day: { skyTop: '#5aa9e6', skyBottom: '#c4e6fb', pillar: '#9aa3ad', pillarLight: '#b8c0c8', pillarDark: '#76808b', ground: '#7fb069', groundDark: '#5e8f4b', text: '#ffffff' },
+    dusk: { skyTop: '#4b3f72', skyBottom: '#f19c79', pillar: '#6d6577', pillarLight: '#877f91', pillarDark: '#524b5c', ground: '#5b7553', groundDark: '#44593e', text: '#ffffff' },
+    night: { skyTop: '#0b1026', skyBottom: '#28335c', pillar: '#4a5068', pillarLight: '#5d6480', pillarDark: '#363b4f', ground: '#2f4a3a', groundDark: '#22382b', text: '#ffffff' },
+}
 
-const player_color = 'yellow'
-let player
-
-const pipe_color = 'green'
-let pipes_ratio = 100
-let pipes = []
+let palette
+let plane
+let pillars = []
+let clouds = []
+let stars = []
 
 let score = 0
-let score_images = []
+let best = 0
+let groundOffset = 0
 
-let difficulty_factor = 1.001
+// 'ready' | 'playing' | 'over'
+let state = 'ready'
+let overTime = 0
 
-// SET UP FUNCTION
-function setup() 
+function setup()
 {
+    createCanvas(WIDTH, HEIGHT).parent('stage')
+    textFont('sans-serif')
 
-    //CANVAS
-    createCanvas(width, height)
+    palette = PALETTES[timeOfDay(new Date().getHours())]
+    best = Number(localStorage.getItem('skyhopper.best')) || 0
+    plane = new Plane(110, HEIGHT / 2 - 40)
 
-    // BACKGROUND IMAGE's
-    let now = new Date().getHours()
-    if (now > 6 && now < 20)
+    for (let i = 0; i < 6; i++)
     {
-        bg_image = loadImage('assets/images/background-day.png')
+        clouds.push({ X: random(WIDTH), Y: random(40, HEIGHT / 2), size: random(40, 90), speed: random(0.15, 0.4) })
     }
-    else
+    for (let i = 0; i < 60; i++)
     {
-        bg_image = loadImage('assets/images/background-night.png')
-    }
-
-    // FLOOR
-    floor_image = loadImage('assets/images/base.png')
-
-    // START SCREEN
-    start_image = loadImage('assets/images/message.png')
-
-    // BIRD
-    player = new Bird(player_color, floor_height)
-    player.setup()
-
-    // PIPES
-    pipe_image = loadImage('assets/images/pipe-' + pipe_color + '.png')
-    pipe_image_rotated = loadImage('assets/images/pipe-' + pipe_color + '-rotated.png')
-
-    // SCORE
-    for (let i = 0; i < 10; i++)
-    {
-        score_images[i] = loadImage('assets/images/' + i + '.png')
+        stars.push({ X: random(WIDTH), Y: random(HEIGHT - GROUND_HEIGHT), size: random(1, 2.5) })
     }
 }
 
-// DRAW FUNCTION
-function draw() 
+function timeOfDay(hour)
 {
-
-    // DRAW BACKGROUND
-    background(bg_image)
-
-    // PLAYER
-    if(player.start)
+    if (hour >= 5 && hour < 8)
     {
-        player.update()
-        player.show()
+        return 'dawn'
     }
-    
-    // PIPES
-    if (frameCount % pipes_ratio == 0 && player.start)
+    if (hour >= 8 && hour < 18)
     {
-        pipes.push(new Pipe(difficulty_factor, pipe_image, pipe_image_rotated))
-        pipes.forEach((pipe, index) => 
-            {
-                if (pipe.X < -(pipe_image.width * 2))
-                {
-                    pipes.splice(index, 1)
-                }   
-            }
-        )
+        return 'day'
     }
-    pipes.forEach(pipe => 
+    if (hour >= 18 && hour < 21)
+    {
+        return 'dusk'
+    }
+    return 'night'
+}
+
+function currentSpeed()
+{
+    return BASE_SPEED + score * SPEED_PER_POINT
+}
+
+function draw()
+{
+    const dt = Math.min(deltaTime / 1000, 1 / 30)
+    const speed = state === 'over' ? 0 : currentSpeed()
+
+    if (state === 'playing')
+    {
+        update(dt, speed)
+    }
+    else if (state === 'ready')
+    {
+        plane.hover(millis() / 1000)
+    }
+
+    drawSky(dt, speed)
+    pillars.forEach(pillar => pillar.show(palette))
+    drawGround(dt, speed)
+    plane.show(speed, dt)
+    drawHud()
+}
+
+function update(dt, speed)
+{
+    plane.update(dt)
+
+    // Spawn a new pillar when the last one has moved far enough in.
+    const last = pillars[pillars.length - 1]
+    if (!last || last.X < WIDTH - PILLAR_SPACING)
+    {
+        pillars.push(new Pillar(WIDTH + 20, HEIGHT - GROUND_HEIGHT))
+    }
+
+    pillars.forEach(pillar =>
+    {
+        pillar.update(speed, dt)
+        if (!pillar.passed && pillar.X + PILLAR_WIDTH < plane.X)
         {
-            console.log(pipe.speed)
-            pipe.show()
-            pipe.update()          
-            if (pipe.hit(player))
-            {
-                player.start = false
-            }
-            if (pipe.inside(player))
-            {
-                score += 1
-                difficulty_factor += 0.01
-            } 
+            pillar.passed = true
+            score++
+            sfx.play({ type: 'triangle', from: 880, to: 1320, duration: 0.12, volume: 0.12 })
         }
-    )
-    
-    // SCORE
-    drawScore()
+    })
+    pillars = pillars.filter(pillar => !pillar.offscreen)
 
-    // FLOOR
-    image(floor_image, 0, height - floor_height)
-
-    // START IMAGE
-    if (!player.start)
+    const crashed = pillars.some(pillar => pillar.hits(plane)) || plane.Y + HITBOX_RADIUS > HEIGHT - GROUND_HEIGHT
+    if (crashed)
     {
-        image(start_image, 0, 0)
+        gameOver()
+    }
+}
+
+function gameOver()
+{
+    state = 'over'
+    overTime = millis()
+    sfx.noise({ duration: 0.25, volume: 0.25 })
+    sfx.play({ type: 'sawtooth', from: 300, to: 60, duration: 0.5, volume: 0.1 })
+    if (score > best)
+    {
+        best = score
+        localStorage.setItem('skyhopper.best', best)
+    }
+}
+
+function drawSky(dt, speed)
+{
+    const gradient = drawingContext.createLinearGradient(0, 0, 0, HEIGHT)
+    gradient.addColorStop(0, palette.skyTop)
+    gradient.addColorStop(1, palette.skyBottom)
+    drawingContext.fillStyle = gradient
+    drawingContext.fillRect(0, 0, WIDTH, HEIGHT)
+
+    noStroke()
+    if (palette === PALETTES.night)
+    {
+        stars.forEach(star =>
+        {
+            fill(255, 150 + 100 * Math.sin(millis() / 400 + star.X))
+            circle(star.X, star.Y, star.size)
+        })
+    }
+
+    fill(255, palette === PALETTES.night ? 25 : 140)
+    clouds.forEach(cloud =>
+    {
+        cloud.X -= speed * cloud.speed * dt
+        if (cloud.X < -cloud.size * 2)
+        {
+            cloud.X = WIDTH + cloud.size
+            cloud.Y = random(40, HEIGHT / 2)
+        }
+        ellipse(cloud.X, cloud.Y, cloud.size * 1.6, cloud.size * 0.7)
+        ellipse(cloud.X + cloud.size * 0.4, cloud.Y - cloud.size * 0.2, cloud.size, cloud.size * 0.7)
+    })
+}
+
+function drawGround(dt, speed)
+{
+    const top = HEIGHT - GROUND_HEIGHT
+    groundOffset = (groundOffset + speed * dt) % 40
+
+    noStroke()
+    fill(palette.ground)
+    rect(0, top, WIDTH, GROUND_HEIGHT)
+    fill(palette.groundDark)
+    for (let X = -groundOffset; X < WIDTH; X += 40)
+    {
+        triangle(X, top + 14, X + 20, top + 4, X + 40, top + 14)
+    }
+    rect(0, top + 14, WIDTH, 4)
+}
+
+function drawHud()
+{
+    noStroke()
+    textAlign(CENTER, CENTER)
+    textStyle(BOLD)
+
+    if (state !== 'ready')
+    {
+        drawText(score, WIDTH / 2, 70, 52)
+    }
+
+    if (state === 'ready')
+    {
+        drawText('Sky Hopper', WIDTH / 2, 150, 44)
+        textStyle(NORMAL)
+        drawText('Space, click or tap to flap', WIDTH / 2, HEIGHT - GROUND_HEIGHT - 130, 18)
+        if (best > 0)
+        {
+            drawText('Best ' + best, WIDTH / 2, HEIGHT - GROUND_HEIGHT - 100, 16)
+        }
+    }
+    else if (state === 'over')
+    {
+        fill(0, 120)
+        rect(60, 200, WIDTH - 120, 170, 14)
+        drawText('Crashed!', WIDTH / 2, 240, 34)
+        textStyle(NORMAL)
+        drawText('Score ' + score + '   ·   Best ' + best, WIDTH / 2, 290, 18)
+        drawText('Flap to try again', WIDTH / 2, 330, 16)
+    }
+    textStyle(NORMAL)
+}
+
+// White text with a dark outline so it reads on any sky.
+function drawText(value, X, Y, size)
+{
+    textSize(size)
+    stroke(0, 90)
+    strokeWeight(size / 8)
+    fill(palette.text)
+    text(value, X, Y)
+    noStroke()
+}
+
+function flap()
+{
+    if (state === 'ready')
+    {
+        state = 'playing'
+    }
+    else if (state === 'over')
+    {
+        // Short pause so a frantic tap right after crashing doesn't skip the score.
+        if (millis() - overTime < 500)
+        {
+            return
+        }
         score = 0
-        pipes = []
+        pillars = []
+        plane.reset()
+        state = 'playing'
     }
-
+    plane.flap()
+    sfx.play({ type: 'sine', from: 420, to: 620, duration: 0.08, volume: 0.08 })
 }
 
-// SCORE
-function drawScore()
+function keyPressed()
 {
-    if (score > 999)
+    if (key === ' ' || keyCode === UP_ARROW)
     {
-        player.start = false
-    }
-    else if (score > 99)
-    {
-        let first_digit = Number(String(score).charAt(0))
-        let second_digit = Number(String(score).charAt(1))
-        let third_digit = Number(String(score).charAt(2))
-        image(score_images[first_digit], (width - score_images[first_digit].width * 3)/2, 50)
-        image(score_images[second_digit], (width - score_images[second_digit].width)/2, 50)
-        image(score_images[third_digit], (width + score_images[third_digit].width)/2, 50)
-    }
-    else if (score > 9)
-    {
-        let first_digit = Number(String(score).charAt(0))
-        let second_digit = Number(String(score).charAt(1))
-        image(score_images[first_digit], (width - score_images[first_digit].width * 2)/2, 50)
-        image(score_images[second_digit], width/2, 50)
-    }
-    else
-    {
-        image(score_images[score], (width - score_images[score].width)/2, 50)
+        flap()
+        return false
     }
 }
 
-// USER CONTROL
-function keyPressed() 
+function mousePressed()
 {
-    if (key == ' ')
+    if (mouseX >= 0 && mouseX <= width && mouseY >= 0 && mouseY <= height)
     {
-        if (player.start)
-        {
-            player.fly()
-        }
-    }
-    if (keyCode == ENTER)
-    {
-        player.start = true
+        flap()
+        return false
     }
 }

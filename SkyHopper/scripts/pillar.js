@@ -27,17 +27,17 @@ class Pillar
     }
 
     // Circle-vs-rectangle test against both columns.
-    hits(plane)
+    hits(glider)
     {
-        const closestX = constrain(plane.X, this.X, this.X + PILLAR_WIDTH)
+        const closestX = constrain(glider.X, this.X, this.X + PILLAR_WIDTH)
         const boxes = [
             { top: -1000, bottom: this.gapTop },
             { top: this.gapBottom, bottom: this.groundY },
         ]
         return boxes.some(box =>
         {
-            const closestY = constrain(plane.Y, box.top, box.bottom)
-            return (plane.X - closestX) ** 2 + (plane.Y - closestY) ** 2 < HITBOX_RADIUS ** 2
+            const closestY = constrain(glider.Y, box.top, box.bottom)
+            return (glider.X - closestX) ** 2 + (glider.Y - closestY) ** 2 < HITBOX_RADIUS ** 2
         })
     }
 

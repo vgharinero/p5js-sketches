@@ -24,7 +24,7 @@ let live = false
 
 let dragging = null // 'start' | 'goal' | 'wall' | 'erase'
 let lastCell = null
-let ui = {}
+const ui = {}
 
 function setup()
 {

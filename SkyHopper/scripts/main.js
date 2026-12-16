@@ -16,10 +16,10 @@ const PALETTES = {
 }
 
 let palette
-let plane
+let glider
 let pillars = []
-let clouds = []
-let stars = []
+const clouds = []
+const stars = []
 
 let score = 0
 let best = 0
@@ -36,7 +36,7 @@ function setup()
 
     palette = PALETTES[timeOfDay(new Date().getHours())]
     best = Number(localStorage.getItem('skyhopper.best')) || 0
-    plane = new Plane(110, HEIGHT / 2 - 40)
+    glider = new Plane(110, HEIGHT / 2 - 40)
 
     for (let i = 0; i < 6; i++)
     {
@@ -81,19 +81,19 @@ function draw()
     }
     else if (state === 'ready')
     {
-        plane.hover(millis() / 1000)
+        glider.hover(millis() / 1000)
     }
 
     drawSky(dt, speed)
     pillars.forEach(pillar => pillar.show(palette))
     drawGround(dt, speed)
-    plane.show(speed, dt)
+    glider.show(speed, dt)
     drawHud()
 }
 
 function update(dt, speed)
 {
-    plane.update(dt)
+    glider.update(dt)
 
     // Spawn a new pillar when the last one has moved far enough in.
     const last = pillars[pillars.length - 1]
@@ -105,7 +105,7 @@ function update(dt, speed)
     pillars.forEach(pillar =>
     {
         pillar.update(speed, dt)
-        if (!pillar.passed && pillar.X + PILLAR_WIDTH < plane.X)
+        if (!pillar.passed && pillar.X + PILLAR_WIDTH < glider.X)
         {
             pillar.passed = true
             score++
@@ -114,7 +114,7 @@ function update(dt, speed)
     })
     pillars = pillars.filter(pillar => !pillar.offscreen)
 
-    const crashed = pillars.some(pillar => pillar.hits(plane)) || plane.Y + HITBOX_RADIUS > HEIGHT - GROUND_HEIGHT
+    const crashed = pillars.some(pillar => pillar.hits(glider)) || glider.Y + HITBOX_RADIUS > HEIGHT - GROUND_HEIGHT
     if (crashed)
     {
         gameOver()
@@ -241,10 +241,10 @@ function flap()
         }
         score = 0
         pillars = []
-        plane.reset()
+        glider.reset()
         state = 'playing'
     }
-    plane.flap()
+    glider.flap()
     sfx.play({ type: 'sine', from: 420, to: 620, duration: 0.08, volume: 0.08 })
 }
 

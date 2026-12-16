@@ -6,7 +6,7 @@ const PLAYER_SIZE = 56
 
 let forms = []
 let active = 0
-let player = { X: 120, Y: HEIGHT / 2, hurt: 0 }
+const player = { X: 120, Y: HEIGHT / 2, hurt: 0 }
 
 let enemies = []
 let bullets = []

@@ -28,7 +28,7 @@ const PATTERNS = {
     ' ': [0, 0, 0, 0, 0, 0, 0],
 }
 
-let digits = []
+const digits = []
 let input
 let clockButton
 let clockMode = false

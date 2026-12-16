@@ -1,194 +1,273 @@
-let holes = [
-    {
-        X: 90,
-        Y: 90
-    },
-    {
-        X: 600,
-        Y: 90
-    },
-    {
-        X: 1110,
-        Y: 90
-    },
-    {
-        X: 90,
-        Y: 710
-    },
-    {
-        X: 600,
-        Y: 710
-    },
-    {
-        X: 1110,
-        Y: 710
-    }
+// Table geometry: the wooden rail, then the green felt the balls roll on.
+const RAIL = { X: 50, Y: 50, width: 1100, height: 600 }
+const FELT = { left: 85, top: 85, right: 1115, bottom: 615 }
+const POCKET_RADIUS = 28
+const POCKETS = [
+    { X: 92, Y: 92 }, { X: 600, Y: 86 }, { X: 1108, Y: 92 },
+    { X: 92, Y: 608 }, { X: 600, Y: 614 }, { X: 1108, Y: 608 },
 ]
 
-let whiteBall = {
-    X: 400,
-    Y: 400,
-    velX: 0,
-    velY: 0,
-    forceX: 0,
-    forceY: 0
-}
+const HEAD_SPOT = { X: 340, Y: 350 }
+const FOOT_SPOT = { X: 820, Y: 350 }
 
-let shooting = false
+const MAX_POWER = 22
+const POWER_PER_PIXEL = 0.12
+const SUBSTEPS = 8
 
-let mouseStart = {
-    X: 0,
-    Y: 0
-}
-
-let mouseEnd = {
-    X: 0,
-    Y: 0
-}
+let balls = []
+let cueBall
+let aiming = false
+let shots = 0
+let message = ''
 
 function setup()
 {
+    createCanvas(1200, 700).parent('stage')
+    textFont('monospace')
+    rack()
+}
 
-    createCanvas(1200, 800)
-}   
+function rack()
+{
+    balls = []
+    cueBall = new Ball(0, HEAD_SPOT.X, HEAD_SPOT.Y)
+    balls.push(cueBall)
+
+    // A standard triangle: 8 in the middle, a solid and a stripe in the back corners.
+    const order = [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 15, 7]
+
+    let i = 0
+    const spacing = BALL_RADIUS * 2 + 0.5
+    for (let row = 0; row < 5; row++)
+    {
+        for (let k = 0; k <= row; k++)
+        {
+            const X = FOOT_SPOT.X + row * spacing * Math.sqrt(3) / 2
+            const Y = FOOT_SPOT.Y + (k - row / 2) * spacing
+            balls.push(new Ball(order[i++], X, Y))
+        }
+    }
+    shots = 0
+    message = ''
+}
+
+function anyMoving()
+{
+    return balls.some(ball => ball.moving)
+}
 
 function draw()
 {
+    updatePhysics()
 
-    background(0)
+    background('#0f1115')
+    drawTable()
+    balls.forEach(ball => ball.show())
 
-    noStroke()
-    drawPoolTable()
-
-    drawHoles()
-
-    if (shooting)
-        drawStick()
-
-    noStroke()
-    drawWhiteBall()
-
+    if (aiming)
+    {
+        drawCue()
+    }
+    drawHud()
 }
 
-function drawPoolTable() 
+function updatePhysics()
 {
+    if (!anyMoving())
+    {
+        return
+    }
 
+    let hardestHit = 0
+    const step = 1 / SUBSTEPS
+    for (let s = 0; s < SUBSTEPS; s++)
+    {
+        const active = balls.filter(ball => !ball.potted)
+        active.forEach(ball => ball.move(step))
+
+        for (let i = 0; i < active.length; i++)
+        {
+            for (let j = i + 1; j < active.length; j++)
+            {
+                hardestHit = Math.max(hardestHit, active[i].collideWith(active[j]))
+            }
+        }
+
+        active.forEach(ball =>
+        {
+            if (inPocket(ball))
+            {
+                pot(ball)
+            }
+            else
+            {
+                ball.bounceOffCushions(FELT)
+            }
+        })
+    }
+
+    if (hardestHit > 0.3)
+    {
+        sfx.play({ type: 'triangle', from: 1800, to: 900, duration: 0.04, volume: Math.min(0.25, hardestHit * 0.03) })
+    }
+
+    // Once everything stops, put a potted cue ball back on the head spot.
+    if (!anyMoving() && cueBall.potted)
+    {
+        respawnCueBall()
+    }
+}
+
+function inPocket(ball)
+{
+    return POCKETS.some(pocket => dist(ball.X, ball.Y, pocket.X, pocket.Y) < POCKET_RADIUS)
+}
+
+function pot(ball)
+{
+    ball.potted = true
+    ball.velX = 0
+    ball.velY = 0
+    sfx.play({ type: 'sine', from: 180, to: 80, duration: 0.2, volume: 0.3 })
+
+    if (ball === cueBall)
+    {
+        message = 'Scratch! Cue ball goes back to the head spot.'
+    }
+    else if (balls.every(b => b === cueBall || b.potted))
+    {
+        message = 'Table cleared in ' + shots + ' shots! Press R to re-rack.'
+    }
+}
+
+function respawnCueBall()
+{
+    cueBall.potted = false
+    cueBall.X = HEAD_SPOT.X
+    cueBall.Y = HEAD_SPOT.Y
+    // Nudge it along until it is not sitting on another ball.
+    while (balls.some(ball => ball !== cueBall && !ball.potted && dist(ball.X, ball.Y, cueBall.X, cueBall.Y) < BALL_RADIUS * 2))
+    {
+        cueBall.Y += 4
+    }
+}
+
+function drawTable()
+{
+    noStroke()
     fill(75, 33, 10)
-    rect(50, 50, width - 100, height - 100, 20)
-
+    rect(RAIL.X, RAIL.Y, RAIL.width, RAIL.height, 24)
 
     fill(54, 116, 21)
-    rect(85, 85, width - 170, height - 170, 20)
+    rect(FELT.left, FELT.top, FELT.right - FELT.left, FELT.bottom - FELT.top, 6)
 
+    // Head string and foot spot markings
+    stroke(255, 25)
+    strokeWeight(2)
+    line(HEAD_SPOT.X, FELT.top, HEAD_SPOT.X, FELT.bottom)
+    noStroke()
+    fill(255, 40)
+    circle(FOOT_SPOT.X, FOOT_SPOT.Y, 6)
+
+    fill(10)
+    POCKETS.forEach(pocket => circle(pocket.X, pocket.Y, POCKET_RADIUS * 2))
 }
 
-function drawHoles() 
+// Shot direction points from the mouse through the cue ball;
+// power grows with the distance between them.
+function shotFromMouse()
 {
-
-    holes.forEach(hole => {
-        fill(0)
-        circle(hole.X, hole.Y, 60)
-    })
-
+    const dx = cueBall.X - mouseX
+    const dy = cueBall.Y - mouseY
+    const distance = Math.hypot(dx, dy) || 1
+    const power = Math.min(MAX_POWER, Math.max(0, distance - BALL_RADIUS) * POWER_PER_PIXEL)
+    return { dirX: dx / distance, dirY: dy / distance, power }
 }
 
-function drawStick() 
+function drawCue()
 {
-    strokeWeight(10)
-    stroke(75, 33, 10)
-    line(mouseX, mouseY, whiteBall.X, whiteBall.Y)
+    const shot = shotFromMouse()
 
+    // Aim guide
+    stroke(255, 90)
+    strokeWeight(1.5)
+    drawingContext.setLineDash([6, 8])
+    line(cueBall.X, cueBall.Y, cueBall.X + shot.dirX * 900, cueBall.Y + shot.dirY * 900)
+    drawingContext.setLineDash([])
+
+    // Cue stick, pulled back further for more power
+    const gap = BALL_RADIUS + 6 + shot.power * 3
+    const tipX = cueBall.X - shot.dirX * gap
+    const tipY = cueBall.Y - shot.dirY * gap
+    strokeCap(ROUND)
+    stroke(205, 170, 120)
+    strokeWeight(9)
+    line(tipX, tipY, tipX - shot.dirX * 360, tipY - shot.dirY * 360)
+    stroke(240)
+    strokeWeight(9)
+    line(tipX, tipY, tipX - shot.dirX * 8, tipY - shot.dirY * 8)
+    strokeCap(SQUARE)
+
+    // Power bar
+    noStroke()
+    fill(255, 40)
+    rect(RAIL.X, height - 32, 200, 12, 6)
+    fill(lerpColor(color('#46a758'), color('#e5484d'), shot.power / MAX_POWER))
+    rect(RAIL.X, height - 32, 200 * shot.power / MAX_POWER, 12, 6)
 }
 
-function drawWhiteBall() 
+function drawHud()
 {
-
-    fill(255)
-
-    whiteBall.X += whiteBall.velX
-    whiteBall.Y += whiteBall.velY
-
-    if (whiteBall.X - 20 < 95 || whiteBall.X + 20 > 1105) {
-        whiteBall.velX *= -1
-    }
-    if (whiteBall.Y - 20 < 95 || whiteBall.Y + 20 > 705) {
-        whiteBall.velY *= -1
-    }
-
-    circle(whiteBall.X, whiteBall.Y, 40)
-
-    if (whiteBall.velX > 0)
+    noStroke()
+    fill(230)
+    textSize(16)
+    textAlign(RIGHT, CENTER)
+    const potted = balls.filter(ball => ball !== cueBall && ball.potted).length
+    text('Shots ' + shots + '   Potted ' + potted + '/15', RAIL.X + RAIL.width, height - 26)
+    if (message)
     {
-        if (whiteBall.velX - 1 > 0)
-        {
-            whiteBall.velX -= whiteBall.forceX
-        }
-        else 
-        {
-            whiteBall.velX = 0
-            whiteBall.forceX = 0
-        }
+        textAlign(CENTER, CENTER)
+        text(message, width / 2, 25)
     }
-    else
-    {
-        if (whiteBall.velX + 1 < 0)
-        {
-            whiteBall.velX += whiteBall.forceX
-        }
-        else 
-        {
-            whiteBall.velX = 0
-            whiteBall.forceX = 0
-        }
-    }
-
-    if (whiteBall.velY > 0)
-    {
-        if (whiteBall.velY - 1 > 0)
-        {
-            whiteBall.velY -= whiteBall.forceY
-        }
-        else 
-        {
-            whiteBall.velY = 0
-            whiteBall.forceY = 0
-        }
-    }
-    else
-    {
-        if (whiteBall.velY + 1 < 0)
-        {
-            whiteBall.velY += whiteBall.forceY
-        }
-        else 
-        {
-            whiteBall.velY = 0
-            whiteBall.forceY = 0
-        }
-    }
-
 }
 
-function touchStarted(event) {
-
-    mouseStart.X = event.screenX
-    mouseStart.Y = event.screenY
-
-    shooting = true
-
+function insideCanvas()
+{
+    return mouseX >= 0 && mouseX <= width && mouseY >= 0 && mouseY <= height
 }
 
-function touchEnded(event) {
+function mousePressed()
+{
+    if (insideCanvas() && !anyMoving() && !cueBall.potted)
+    {
+        aiming = true
+        return false
+    }
+}
 
-    shooting = false
+function mouseReleased()
+{
+    if (!aiming)
+    {
+        return
+    }
+    aiming = false
+    const shot = shotFromMouse()
+    if (shot.power < 0.5)
+    {
+        return
+    }
+    cueBall.velX = shot.dirX * shot.power
+    cueBall.velY = shot.dirY * shot.power
+    shots++
+    message = ''
+    sfx.play({ type: 'square', from: 900, to: 400, duration: 0.05, volume: 0.1 })
+}
 
-    mouseEnd.X = event.screenX
-    mouseEnd.Y = event.screenY
-
-    whiteBall.velX = (mouseStart.X - mouseEnd.X)/10
-    whiteBall.velY = (mouseStart.Y - mouseEnd.Y)/10
-
-    whiteBall.forceX = abs(whiteBall.velX/30)
-    whiteBall.forceY = abs(whiteBall.velY/30)
-
+function keyPressed()
+{
+    if (key === 'r' || key === 'R')
+    {
+        rack()
+    }
 }

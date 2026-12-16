@@ -1,10 +1,23 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
     <head>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/0.9.0/p5.js"></script>
-        <script src="scripts/platformer.js"></script>
-        <link rel="stylesheet" type="text/css" href="css/styles.css">
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Platformer · p5.js sketches</title>
+        <link rel="stylesheet" href="../shared/sketch.css">
+        <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+        <script src="../shared/fit-canvas.js"></script>
+        <script src="../shared/sfx.js"></script>
+        <script src="scripts/level.js"></script>
+        <script src="scripts/player.js"></script>
+        <script src="scripts/main.js"></script>
     </head>
     <body>
-
+        <header class="topbar">
+            <a href="../">&larr; All sketches</a>
+            <h1>Platformer</h1>
+        </header>
+        <main id="stage"></main>
+        <p class="controls"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>A</kbd> <kbd>D</kbd> to run &middot; <kbd>&uarr;</kbd> <kbd>W</kbd> or <kbd>Space</kbd> to jump (hold for higher) &middot; <kbd>R</kbd> to restart</p>
     </body>
 </html>

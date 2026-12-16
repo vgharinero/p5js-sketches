@@ -1,35 +1,45 @@
-function Breaker(b_width, b_height, X0, Y0)
+// The paddle.
+class Breaker
 {
-
-    this.width = b_width
-    this.height = b_height
-
-    this.X = X0
-    this.Y = Y0
-
-    this.show = function()
+    constructor(width_, height_, X, Y)
     {
-        noStroke()
-        fill('white')
-        rect(this.X, this.Y, this.width, this.height)
+        this.width = width_
+        this.height = height_
+        this.X = X
+        this.Y = Y
+        this.speed = 10
+        this.lastMouseX = null
     }
 
-    this.update = function()
+    get centerX()
+    {
+        return this.X + this.width / 2
+    }
+
+    update()
     {
         if (keyIsDown(LEFT_ARROW))
         {
-            if (breaker.X > 0)
-            {
-                breaker.X -= 10
-            }
+            this.X -= this.speed
         }
         else if (keyIsDown(RIGHT_ARROW))
         {
-            if (breaker.X < (width - breaker.width))
-            {
-                breaker.X += 10
-            }
+            this.X += this.speed
         }
+        else if (this.lastMouseX !== null && mouseX !== this.lastMouseX)
+        {
+            // Follow the mouse only while it is moving, so the keyboard still works.
+            this.X = mouseX - this.width / 2
+        }
+        this.lastMouseX = mouseX
+
+        this.X = constrain(this.X, 0, width - this.width)
     }
-    
+
+    show()
+    {
+        noStroke()
+        fill('white')
+        rect(this.X, this.Y, this.width, this.height, 6)
+    }
 }

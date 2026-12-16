@@ -1,109 +1,149 @@
+const CELL_SIZE = 40
+const COLS = 20
+const ROWS = 20
+
+const BASE_SPEED = 7
+const SPEED_PER_FOOD = 0.25
+
 let snake
+let food
+let score = 0
+let best = 0
 
-let isFood
-let foodPosition
-
-let difficulty = 0
-
+// 'ready' | 'playing' | 'paused' | 'over'
+let state = 'ready'
 
 function setup()
 {
+    createCanvas(COLS * CELL_SIZE, ROWS * CELL_SIZE).parent('stage')
+    textFont('monospace')
 
-    createCanvas(800, 800)
-
-    snake = new Snake()
-    snake.setup()
-}   
+    best = Number(localStorage.getItem('snake.best')) || 0
+    snake = new Snake(COLS, ROWS)
+    food = generateFood()
+    frameRate(BASE_SPEED)
+}
 
 function draw()
 {
-    frameRate(7 + difficulty)
-
     background(0)
 
-    if (!isFood)
+    if (state === 'playing')
     {
-        isFood = true
-        foodPosition = generateFood()
+        tick()
     }
 
     noStroke()
     fill('red')
-    rect(foodPosition.X, foodPosition.Y, 40, 40)
+    rect(food.X * CELL_SIZE, food.Y * CELL_SIZE, CELL_SIZE, CELL_SIZE)
 
-    snake.update()
-    snake.show()
-
-    if (snake.X == foodPosition.X && snake.Y == foodPosition.Y)
-    {
-        isFood = false
-        snake.eat()
-        difficulty += 0.1
-    }
-
-    if (snake.restart)
-    {
-        snake.setup()        
-        isFood = false
-        difficulty = 0
-    }
-
+    snake.show(CELL_SIZE)
+    drawHud()
 }
 
-function keyPressed()
+function tick()
 {
-    switch (key)
+    snake.update()
+
+    if (snake.dead)
     {
-        case 'ArrowUp':
-            if (snake.X != -40 && snake.X != width)
-            {
-                snake.direction = 0
-            }
-            break
-        case 'ArrowDown':
-            if (snake.X != -40 && snake.X != width)
-            {
-                snake.direction = 1
-            }
-            break
-        case 'ArrowLeft':  
-            if (snake.Y != -40 && snake.Y != height)
-            {
-                snake.direction = 2
-            }
-            break
-        case 'ArrowRight':
-            if (snake.Y != -40 && snake.Y != height)
-            {
-                snake.direction = 3
-            }
-            break
+        state = 'over'
+        sfx.play({ type: 'sawtooth', from: 300, to: 60, duration: 0.4 })
+        if (score > best)
+        {
+            best = score
+            localStorage.setItem('snake.best', best)
+        }
+        return
+    }
+
+    if (snake.head.X === food.X && snake.head.Y === food.Y)
+    {
+        snake.eat()
+        score++
+        sfx.play({ from: 600, to: 900, duration: 0.08 })
+        frameRate(BASE_SPEED + score * SPEED_PER_FOOD)
+        food = generateFood()
+    }
+}
+
+function drawHud()
+{
+    fill(255)
+    textSize(18)
+    textAlign(LEFT, TOP)
+    text('Score ' + score + '   Best ' + best, 12, 10)
+
+    const messages = {
+        ready: 'Press SPACE to start',
+        paused: 'Paused',
+        over: 'Game over · SPACE to retry',
+    }
+    if (messages[state])
+    {
+        fill(0, 170)
+        rect(0, height / 2 - 40, width, 80)
+        fill(255)
+        textSize(28)
+        textAlign(CENTER, CENTER)
+        text(messages[state], width / 2, height / 2)
     }
 }
 
 function generateFood()
 {
-    let new_point
-
-    do
+    const free = []
+    for (let X = 0; X < COLS; X++)
     {
-        new_point = {X: (int(random(0, 19))) * 40, Y: (int(random(0, 19))) * 40}
-    } 
-    while (inSnake(new_point))
-
-    return new_point
-}
-
-function inSnake(new_point)
-{
-    let isIn = false
-    snake.history.forEach(point => 
+        for (let Y = 0; Y < ROWS; Y++)
         {
-            if (new_point.X == point.X && new_point.Y == point.Y)
+            if (!snake.occupies({ X, Y }))
             {
-                isIn = true
+                free.push({ X, Y })
             }
         }
-    )
-    return isIn
+    }
+    return random(free)
+}
+
+function restart()
+{
+    snake.reset()
+    score = 0
+    food = generateFood()
+    frameRate(BASE_SPEED)
+    state = 'playing'
+}
+
+const KEY_DIRECTIONS = {
+    ArrowUp: Direction.UP, w: Direction.UP, W: Direction.UP,
+    ArrowDown: Direction.DOWN, s: Direction.DOWN, S: Direction.DOWN,
+    ArrowLeft: Direction.LEFT, a: Direction.LEFT, A: Direction.LEFT,
+    ArrowRight: Direction.RIGHT, d: Direction.RIGHT, D: Direction.RIGHT,
+}
+
+function keyPressed()
+{
+    if (key in KEY_DIRECTIONS)
+    {
+        if (state === 'ready')
+        {
+            state = 'playing'
+        }
+        snake.turn(KEY_DIRECTIONS[key])
+    }
+    else if (key === ' ' && (state === 'ready' || state === 'over'))
+    {
+        if (state === 'over')
+        {
+            restart()
+        }
+        state = 'playing'
+    }
+    else if ((key === 'p' || key === 'P') && (state === 'playing' || state === 'paused'))
+    {
+        state = state === 'playing' ? 'paused' : 'playing'
+    }
+    // Stop arrow keys and space from scrolling the page.
+    return false
 }

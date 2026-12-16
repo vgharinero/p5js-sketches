@@ -17,7 +17,7 @@ I first wrote them in 2019 while learning to program, and came back to them in 2
 | <img src="ElementShooter/preview.png" width="160" alt=""> | **[Element Shooter](ElementShooter/)** | A shooter built on a three-element type system, with a team of creatures that each have their own level and health. Particles, screen shake and synthesized sound, all drawn in code. |
 | <img src="Platformer/preview.png" width="160" alt=""> | **[Platformer](Platformer/)** | Tile collisions resolved one axis at a time, frame-rate independent physics, coyote time, jump buffering, variable jump height and a parallax camera. The level is an ASCII map. |
 | <img src="Pool/preview.png" width="160" alt=""> | **[Pool](Pool/)** | Elastic collisions between equal-mass balls with sub-stepping, cushions, pockets and a pull-back cue with a power meter. |
-| <img src="SkyHopper/preview.png" width="160" alt=""> | **[Sky Hopper](SkyHopper/)** | A one-button arcade game with procedural art and a sky that follows your local time of day. |
+| <img src="SkyHopper/preview.png" width="160" alt=""> | **[Sky Hopper](SkyHopper/)** | A one-button arcade game with layered, parallax scenery drawn in code, and a sky that follows your local time of day. |
 | <img src="BrickBreaker/preview.png" width="160" alt=""> | **[Brick Breaker](BrickBreaker/)** | Circle-vs-rectangle collisions and a paddle that changes the bounce angle depending on where the ball hits it. |
 | <img src="Snake/preview.png" width="160" alt=""> | **[Snake](Snake/)** | Buffered turns, so quick key presses never reverse the snake into itself, plus a best score saved in `localStorage`. |
 | <img src="7SegmentDisplay/preview.png" width="160" alt=""> | **[7-Segment Display](7SegmentDisplay/)** | An LED-style display built from triangles and rectangles, with segment patterns for digits and hex letters, and a clock mode. |
@@ -60,7 +60,7 @@ index.html          the gallery page
 
 ## Credits
 
-All art and sound are generated in code. The Element Shooter title font is [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) (SIL Open Font License).
+All art and sound are generated in code. The fonts are [Fredoka](https://fonts.google.com/specimen/Fredoka) (Sky Hopper) and [Baloo 2](https://fonts.google.com/specimen/Baloo+2) (Element Shooter), both under the SIL Open Font License.
 
 ## License
 

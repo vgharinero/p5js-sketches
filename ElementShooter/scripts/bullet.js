@@ -20,9 +20,10 @@ class Bullet
         {
             this.destroyed = true
         }
-        if (this.type === Type.EMBER && random() < 0.5)
+        // A short trail of sparks in the element's colour
+        if (random() < (this.type === Type.EMBER ? 0.8 : 0.4))
         {
-            effects.particles.push({ X: this.X - 8, Y: this.Y + random(-3, 3), velX: -60, velY: random(-20, 20), life: 0.25, size: random(3, 6), color: '#ffb02e' })
+            effects.spark(this.X - 8, this.Y + random(-3, 3), TYPE_INFO[this.type].glow, -80, random(-25, 25), random(2, 4), 0.25)
         }
     }
 
@@ -34,32 +35,56 @@ class Bullet
     show()
     {
         const info = TYPE_INFO[this.type]
+        drawGlow(this.X, this.Y, 54, info.glow, 0.7)
+
         push()
         translate(this.X, this.Y)
-        noStroke()
+        stroke(info.dark)
+        strokeWeight(1.5)
+        strokeJoin(ROUND)
         if (this.type === Type.LEAF)
         {
+            // A spinning blade of leaf
             rotate(this.spin)
             fill(info.light)
-            ellipse(0, 0, 20, 9)
+            translate(-10, 0)
+            rotate(HALF_PI)
+            leafShape(20, 7)
             stroke(info.dark)
-            strokeWeight(1.5)
-            line(-9, 0, 9, 0)
+            line(0, 0, 0, -18)
         }
         else if (this.type === Type.TIDE)
         {
+            // A droplet, pointing back along its path
             fill(info.light)
-            ellipse(0, 0, 18, 14)
-            triangle(-6, -6, -6, 6, -18, 0)
-            fill(255, 180)
+            beginShape()
+            vertex(-17, 0)
+            bezierVertex(-8, -3, -4, -7, 2, -7)
+            bezierVertex(7, -7, 9, -3, 9, 0)
+            bezierVertex(9, 3, 7, 7, 2, 7)
+            bezierVertex(-4, 7, -8, 3, -17, 0)
+            endShape(CLOSE)
+            noStroke()
+            fill(255, 220)
             circle(3, -2, 5)
         }
         else
         {
-            fill('#ffb02e')
-            circle(0, 0, 18)
-            fill('#fff2b0')
-            circle(2, 0, 9)
+            // A fireball with a white-hot core
+            noStroke()
+            fill(info.color)
+            beginShape()
+            for (let i = 0; i < 10; i++)
+            {
+                const a = (i / 10) * TWO_PI
+                const r = (i % 2 ? 7 : 10) + (a > HALF_PI && a < PI * 1.5 ? 4 : 0)
+                vertex(Math.cos(a) * r, Math.sin(a) * r * 0.8)
+            }
+            endShape(CLOSE)
+            fill(info.light)
+            circle(1, 0, 11)
+            fill(255, 250, 230)
+            circle(2, 0, 5)
         }
         pop()
     }

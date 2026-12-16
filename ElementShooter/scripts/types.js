@@ -1,10 +1,12 @@
 // Three elements in a rock-paper-scissors loop: Ember burns Leaf, Leaf drinks Tide, Tide douses Ember.
 const Type = Object.freeze({ LEAF: 0, TIDE: 1, EMBER: 2 })
 
+// color: main body · light: highlights · dark: outlines · glow: light effects
+// shadow: body colour of the corrupted enemies of that element
 const TYPE_INFO = [
-    { name: 'Leaf', color: '#46a758', light: '#9be08f', dark: '#2a6b37' },
-    { name: 'Tide', color: '#3e8ee0', light: '#9ccbf7', dark: '#24548a' },
-    { name: 'Ember', color: '#f2711c', light: '#ffc187', dark: '#9b3d07' },
+    { name: 'Leaf', color: '#5ccf6a', light: '#c4f7a8', dark: '#1d5c33', glow: '#6dff8a', shadow: '#1f3b2c' },
+    { name: 'Tide', color: '#3fa4ff', light: '#b3e1ff', dark: '#173f86', glow: '#4fb6ff', shadow: '#1a2650' },
+    { name: 'Ember', color: '#ff7a2e', light: '#ffd57e', dark: '#8e2a0b', glow: '#ff8a3d', shadow: '#2e1a1c' },
 ]
 
 // STRONG_AGAINST[a] is the type that a deals double damage to.

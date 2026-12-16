@@ -1,6 +1,6 @@
 # Brick Breaker
 
-**[▶ Play it](https://vgharinero.github.io/P5JSProjects/BrickBreaker/)**
+**[▶ Play it](https://vgharinero.github.io/p5js-sketches/BrickBreaker/)**
 
 <img src="preview.png" width="400" alt="Brick Breaker gameplay">
 

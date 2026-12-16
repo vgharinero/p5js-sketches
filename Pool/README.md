@@ -1,6 +1,6 @@
 # Pool
 
-**[▶ Play it](https://vgharinero.github.io/P5JSProjects/Pool/)**
+**[▶ Play it](https://vgharinero.github.io/p5js-sketches/Pool/)**
 
 ![Pool table after the break](preview.png)
 

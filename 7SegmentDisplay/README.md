@@ -1,6 +1,6 @@
 # 7-Segment Display
 
-**[▶ Try it](https://vgharinero.github.io/P5JSProjects/7SegmentDisplay/)**
+**[▶ Try it](https://vgharinero.github.io/p5js-sketches/7SegmentDisplay/)**
 
 ![Six seven-segment digits](preview.png)
 

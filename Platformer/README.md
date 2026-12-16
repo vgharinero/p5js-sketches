@@ -1,6 +1,6 @@
 # Platformer
 
-**[▶ Play it](https://vgharinero.github.io/P5JSProjects/Platformer/)**
+**[▶ Play it](https://vgharinero.github.io/p5js-sketches/Platformer/)**
 
 ![Platformer gameplay](preview.png)
 

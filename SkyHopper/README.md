@@ -1,6 +1,6 @@
 # Sky Hopper
 
-**[▶ Play it](https://vgharinero.github.io/P5JSProjects/SkyHopper/)**
+**[▶ Play it](https://vgharinero.github.io/p5js-sketches/SkyHopper/)**
 
 <img src="preview.png" width="300" alt="A paper plane flying between pillars at dusk">
 

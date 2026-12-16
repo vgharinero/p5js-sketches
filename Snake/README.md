@@ -1,6 +1,6 @@
 # Snake
 
-**[▶ Play it](https://vgharinero.github.io/P5JSProjects/Snake/)**
+**[▶ Play it](https://vgharinero.github.io/p5js-sketches/Snake/)**
 
 <img src="preview.png" width="400" alt="Snake gameplay">
 

@@ -1,6 +1,6 @@
 # A* Pathfinding Visualizer
 
-**[▶ Run it](https://vgharinero.github.io/P5JSProjects/AStar/)**
+**[▶ Run it](https://vgharinero.github.io/p5js-sketches/AStar/)**
 
 ![A maze with explored cells and the shortest path](preview.png)
 

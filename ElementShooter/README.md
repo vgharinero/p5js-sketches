@@ -1,6 +1,6 @@
 # Element Shooter
 
-**[▶ Play it](https://vgharinero.github.io/P5JSProjects/ElementShooter/)**
+**[▶ Play it](https://vgharinero.github.io/p5js-sketches/ElementShooter/)**
 
 ![Element Shooter gameplay](preview.png)
 

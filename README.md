@@ -1,11 +1,11 @@
 # p5.js Sketches
 
-[![CI](https://github.com/vgharinero/P5JSProjects/actions/workflows/ci.yml/badge.svg)](https://github.com/vgharinero/P5JSProjects/actions/workflows/ci.yml)
+[![CI](https://github.com/vgharinero/p5js-sketches/actions/workflows/ci.yml/badge.svg)](https://github.com/vgharinero/p5js-sketches/actions/workflows/ci.yml)
 
 Browser games and algorithm visualizations built with [p5.js](https://p5js.org).
 I first wrote them in 2019 while learning to program, and came back to them in 2026 to fix the bugs, finish the half-done ones and clean up the code.
 
-**[▶ Play them in the browser](https://vgharinero.github.io/P5JSProjects/)**
+**[▶ Play them in the browser](https://vgharinero.github.io/p5js-sketches/)**
 
 [![A* pathfinding visualizer](AStar/preview.png)](AStar/)
 
@@ -27,8 +27,8 @@ I first wrote them in 2019 while learning to program, and came back to them in 2
 Every sketch is plain HTML and JavaScript with p5.js loaded from a CDN. There is no build step.
 
 ```bash
-git clone https://github.com/vgharinero/P5JSProjects.git
-cd P5JSProjects
+git clone https://github.com/vgharinero/p5js-sketches.git
+cd p5js-sketches
 python3 -m http.server 8000
 ```
 

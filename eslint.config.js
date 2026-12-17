@@ -64,13 +64,26 @@ module.exports = [
     ...perFileConfigs,
     {
         // Modules shared between the browser and Node (the unit tests import them).
-        files: ['AStar/scripts/pathfinding.js', 'AStar/scripts/maze.js', 'tests/**/*.js', 'eslint.config.js'],
+        files: [
+            'AStar/scripts/pathfinding.js',
+            'AStar/scripts/maze.js',
+            'PocketMice/scripts/genetics.js',
+            'PocketMice/scripts/simulation.js',
+            'tests/**/*.js',
+            'eslint.config.js',
+        ],
         languageOptions: { globals: { ...globals.node } },
     },
     {
         // The A* modules register themselves as window.Pathfinding / window.Maze.
         files: ['AStar/scripts/main.js'],
         languageOptions: { globals: { Pathfinding: 'readonly', Maze: 'readonly' } },
+    },
+    {
+        // Pocket Mice's simulation registers itself as window.Genetics / window.Simulation.
+        files: ['PocketMice/scripts/*.js'],
+        ignores: ['PocketMice/scripts/genetics.js'],
+        languageOptions: { globals: { Genetics: 'readonly', Simulation: 'readonly' } },
     },
     {
         files: ['shared/sfx.js'],

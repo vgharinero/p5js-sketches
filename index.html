@@ -221,6 +221,24 @@
                 font-weight: 600;
             }
 
+            .section {
+                margin: 56px 0 6px;
+                font-size: 22px;
+                letter-spacing: -0.01em;
+            }
+
+            .section-lead {
+                margin: 0 0 22px;
+                max-width: 640px;
+                color: var(--muted);
+                font-size: 15px;
+            }
+
+            .badge.guest {
+                background: rgba(255, 170, 110, 0.14);
+                color: #ffb27a;
+            }
+
             footer {
                 margin-top: 48px;
                 color: var(--muted);
@@ -351,6 +369,33 @@
                     </div>
                 </article>
             </main>
+
+            <h2 class="section">Guest sketches</h2>
+            <p class="section-lead">
+                New sketches written entirely by AI models, from the idea to the tests, each building on something
+                I tried in 2019.
+            </p>
+
+            <section class="grid">
+                <article class="card featured">
+                    <img src="PocketMice/preview.png" alt="Dark mice hidden on a black lava flow and light mice on the pale sand around it, with an owl flying overhead and a chart of dark fur rising on the lava">
+                    <div class="body">
+                        <span class="badge guest">By Claude</span>
+                        <h2><a href="PocketMice/">Pocket Mice</a></h2>
+                        <p>
+                            Natural selection you can paint. Mice inherit a fur-colour gene, owls hunt the ones they
+                            can see against the ground, and dark fur takes over the lava flows. Paint new lava or sand
+                            and watch the population adapt. The genetics and the selection are unit tested.
+                        </p>
+                        <div class="meta">
+                            <span class="tag">Simulation</span>
+                            <span class="tag">Genetics</span>
+                            <span class="tag">Unit tested</span>
+                            <a class="source" href="https://github.com/vgharinero/p5js-sketches/tree/master/PocketMice">Source &rarr;</a>
+                        </div>
+                    </div>
+                </article>
+            </section>
 
             <footer>
                 Source on <a href="https://github.com/vgharinero/p5js-sketches">GitHub</a> &middot; MIT licensed

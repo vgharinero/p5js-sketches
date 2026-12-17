@@ -4,9 +4,16 @@ const PADDING = 60
 const FIRE_COOLDOWN = 0.2
 const PLAYER_SIZE = 56
 
+// Where each creature's shot leaves its sprite, relative to its centre
+const MUZZLE = [[46, 2], [30, -12], [33, 9]]
+
+const INK = '#100c20'
+const GOLD = '#ffd166'
+const HURT = '#ff5d73'
+
 let forms = []
 let active = 0
-const player = { X: 120, Y: HEIGHT / 2, hurt: 0 }
+const player = { X: 120, Y: HEIGHT / 2, hurt: 0, shootTime: Infinity }
 
 let enemies = []
 let bullets = []
@@ -18,23 +25,25 @@ let fireTimer = 0
 
 // 'title' | 'playing' | 'over'
 let state = 'title'
-let backdrop
 let overTime = 0
+
+function preload()
+{
+    loadSprites()
+}
 
 function setup()
 {
     createCanvas(WIDTH, HEIGHT).parent('stage')
-    // Rounded display font once it has loaded; system sans-serif until then.
-    textFont('sans-serif')
-    // Both weights are loaded up front: canvas text doesn't trigger font loading by itself.
-    Promise.all([document.fonts.load('400 20px "Baloo 2"'), document.fonts.load('700 20px "Baloo 2"')]).then(([regular, bold]) =>
+    // The 2019 pixel font once it has loaded; monospace until then, or if it can't be fetched.
+    textFont('monospace')
+    document.fonts.load('12px "Press Start 2P"').then(fonts =>
     {
-        if (regular.length && bold.length)
+        if (fonts.length)
         {
-            textFont('Baloo 2')
+            textFont('Press Start 2P')
         }
     })
-    backdrop = makeBackdrop()
     newGame()
     state = 'title'
 }
@@ -46,12 +55,15 @@ function newGame()
     active = 0
     player.X = 120
     player.Y = HEIGHT / 2
+    player.hurt = 0
+    player.shootTime = Infinity
     enemies = []
     bullets = []
     score = 0
     elapsed = 0
     spawnTimer = 1
     effects.clear()
+    animations.clear()
     state = 'playing'
 }
 
@@ -64,6 +76,8 @@ function draw()
         update(dt)
     }
     effects.update(dt)
+    animations.update(dt)
+    player.shootTime += dt
 
     push()
     effects.applyShake()
@@ -72,11 +86,13 @@ function draw()
     bullets.forEach(bullet => bullet.show())
     if (state !== 'title')
     {
+        const form = forms[active]
         if (player.hurt <= 0 || Math.floor(millis() / 60) % 2 === 0)
         {
-            drawCreature(forms[active].type, player.X, player.Y, PLAYER_SIZE)
+            drawHero(form.type, player.X, player.Y, { hurt: player.hurt, shootTime: player.shootTime, fainted: form.fainted })
         }
     }
+    animations.show()
     effects.show()
     pop()
 
@@ -142,8 +158,10 @@ function movePlayer(dt)
 function shoot()
 {
     const type = forms[active].type
-    bullets.push(new Bullet(type, player.X + PLAYER_SIZE * 0.45, player.Y))
+    const [dx, dy] = MUZZLE[type]
+    bullets.push(new Bullet(type, player.X + dx, player.Y + dy))
     fireTimer = FIRE_COOLDOWN
+    player.shootTime = 0
     const pitch = [520, 380, 260][type]
     sfx.play({ type: type === Type.EMBER ? 'sawtooth' : 'square', from: pitch * 1.5, to: pitch, duration: 0.07, volume: 0.05 })
 }
@@ -172,16 +190,16 @@ function handleBulletHits()
         const info = TYPE_INFO[bullet.type]
         if (multiplier === 0)
         {
-            effects.float(target.X, target.Y - target.size * 0.6, 'resisted', '#aab4c8', 15)
-            effects.burst(bullet.X, bullet.Y, '#9aa3ad', 5, 60)
+            effects.float(target.X, target.Y - target.size * 0.7, 'RESIST', '#aab4c8', 8)
+            effects.burst(bullet.X, bullet.Y, '#9aa3ad', 6, 60)
             sfx.play({ type: 'sine', from: 200, to: 150, duration: 0.06, volume: 0.06 })
             return
         }
 
-        effects.burst(bullet.X, bullet.Y, info.light, multiplier === 2 ? 14 : 7)
+        animations.play('hit_' + info.key, bullet.X + 8, bullet.Y, { fps: 24, scale: multiplier === 2 ? 0.8 : 0.55 })
         if (multiplier === 2)
         {
-            effects.float(target.X, target.Y - target.size * 0.6, 'x2', info.light, 22)
+            effects.float(target.X, target.Y - target.size * 0.7, 'x2', info.light, 12)
         }
         sfx.noise({ duration: 0.06, volume: 0.1 })
 
@@ -195,14 +213,16 @@ function handleBulletHits()
 function defeat(enemy)
 {
     score += enemy.points
-    effects.burst(enemy.X, enemy.Y, TYPE_INFO[enemy.type].color, 24, 220)
+    animations.play('hit_' + TYPE_INFO[enemy.type].key, enemy.X, enemy.Y, { fps: 18, scale: 0.9 + enemy.tier * 0.35 })
+    effects.burst(enemy.X, enemy.Y, TYPE_INFO[enemy.type].light, 12 + enemy.tier * 6, 200)
+    effects.float(enemy.X, enemy.Y - 20, '+' + enemy.points, '#ffffff', 8)
     sfx.play({ type: 'square', from: 700, to: 200, duration: 0.15, volume: 0.06 })
 
     const form = forms[active]
     if (form.gainExperience(enemy.points))
     {
-        effects.float(player.X, player.Y - 50, 'Level ' + form.level + '!', '#ffd166', 22)
-        effects.burst(player.X, player.Y, '#ffd166', 30, 200)
+        effects.float(player.X, player.Y - 70, 'LEVEL UP!', GOLD, 10)
+        animations.play('level_up', 0, -30, { fps: 14, follow: player })
         sfx.play({ type: 'triangle', from: 600, to: 1400, duration: 0.4, volume: 0.1 })
     }
 }
@@ -230,8 +250,8 @@ function hurtPlayer(enemy)
     player.hurt = 0.4
 
     effects.addShake(8)
-    effects.burst(player.X, player.Y, '#ff5d73', 16)
-    effects.float(player.X, player.Y - 45, '-' + damage, '#ff5d73', 20)
+    animations.play('player_hurt', player.X, player.Y, { fps: 24, scale: 0.9 })
+    effects.float(player.X, player.Y - 50, '-' + damage, HURT, 12)
     sfx.noise({ duration: 0.2, volume: 0.25 })
 
     if (form.fainted)
@@ -245,7 +265,7 @@ function hurtPlayer(enemy)
         }
         else
         {
-            effects.float(player.X, player.Y - 70, form.name + ' is down', '#ff5d73', 18)
+            effects.float(player.X, player.Y - 80, form.name.toUpperCase() + ' IS DOWN', HURT, 8)
             switchTo(next)
         }
     }
@@ -271,349 +291,221 @@ function switchTo(index)
         return
     }
     active = index
-    effects.burst(player.X, player.Y, TYPE_INFO[forms[index].type].light, 18, 140)
+    player.shootTime = Infinity
+    effects.burst(player.X, player.Y, TYPE_INFO[forms[index].type].light, 16, 140)
     sfx.play({ type: 'triangle', from: 300, to: 600, duration: 0.1, volume: 0.08 })
 }
 
 // ---------- Drawing ----------
 
-const UI_INK = '#0b0a1f'
-const UI_PANEL = 'rgba(16, 14, 44, 0.72)'
-const GOLD = '#ffd166'
-
-// The sky never changes, so it is painted once into an offscreen buffer:
-// a deep violet gradient with two soft nebula clouds and fixed dim stars.
-function makeBackdrop()
+// Draws a background layer tiled horizontally, mirroring every other copy so
+// the edges always match. It scrolls left at `speed` pixels per second.
+function drawLayer(name, speed, Y)
 {
-    const g = createGraphics(WIDTH, HEIGHT)
-    g.pixelDensity(1)
-    const ctx = g.drawingContext
-    const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT)
-    sky.addColorStop(0, '#0b0a24')
-    sky.addColorStop(0.55, '#1b1450')
-    sky.addColorStop(1, '#3a1f6b')
-    ctx.fillStyle = sky
-    ctx.fillRect(0, 0, WIDTH, HEIGHT)
-
-    const nebulas = [[WIDTH * 0.72, HEIGHT * 0.3, 360, '255, 95, 180'], [WIDTH * 0.2, HEIGHT * 0.62, 320, '80, 170, 255']]
-    nebulas.forEach(([X, Y, r, rgb]) =>
+    const sheet = sprites[name]
+    const span = sheet.w * 2
+    const offset = (millis() / 1000 * speed) % span
+    for (let X = -offset; X < WIDTH; X += span)
     {
-        const n = ctx.createRadialGradient(X, Y, 0, X, Y, r)
-        n.addColorStop(0, 'rgba(' + rgb + ', 0.28)')
-        n.addColorStop(0.5, 'rgba(' + rgb + ', 0.1)')
-        n.addColorStop(1, 'rgba(' + rgb + ', 0)')
-        ctx.fillStyle = n
-        ctx.fillRect(0, 0, WIDTH, HEIGHT)
-    })
-
-    g.noStroke()
-    randomSeed(11)
-    for (let i = 0; i < 140; i++)
-    {
-        g.fill(255, 255, 255, random(30, 120))
-        g.circle(random(WIDTH), random(HEIGHT * 0.85), random(0.8, 1.8))
+        image(sheet.img, X, Y, sheet.w, sheet.h)
+        push()
+        translate(X + span, Y)
+        scale(-1, 1)
+        image(sheet.img, 0, 0, sheet.w, sheet.h)
+        pop()
     }
-    randomSeed()
-    return g
-}
-
-// A floating island: a grassy cap over a craggy rock that fades into the haze below.
-function drawIsland(X, Y, w, top, rock)
-{
-    const ctx = drawingContext
-    const fade = ctx.createLinearGradient(0, Y, 0, Y + w * 0.7)
-    fade.addColorStop(0, color(rock).toString())
-    fade.addColorStop(0.55, withAlpha(rock, 200).toString())
-    fade.addColorStop(1, withAlpha(rock, 0).toString())
-
-    noStroke()
-    fill(rock)
-    ctx.fillStyle = fade
-    forgetFill()
-    beginShape()
-    vertex(X - w / 2, Y)
-    vertex(X - w * 0.38, Y + w * 0.18)
-    vertex(X - w * 0.22, Y + w * 0.26)
-    vertex(X - w * 0.12, Y + w * 0.5)
-    vertex(X + w * 0.02, Y + w * 0.38)
-    vertex(X + w * 0.1, Y + w * 0.66)
-    vertex(X + w * 0.22, Y + w * 0.3)
-    vertex(X + w * 0.36, Y + w * 0.2)
-    vertex(X + w / 2, Y)
-    endShape(CLOSE)
-
-    fill(top)
-    ellipse(X, Y, w * 1.04, w * 0.16)
-    fill(255, 255, 255, 40)
-    ellipse(X - w * 0.06, Y - w * 0.03, w * 0.7, w * 0.06)
 }
 
 function drawBackground()
 {
-    image(backdrop, 0, 0)
-    const time = millis() / 1000
-
-    // Twinkling stars that drift slowly
-    noStroke()
-    for (let i = 0; i < 40; i++)
-    {
-        const X = ((i * 397) % WIDTH - time * 12 + WIDTH * 10) % WIDTH
-        const Y = (i * 211) % (HEIGHT - 120)
-        const twinkle = 0.5 + 0.5 * Math.sin(time * 2 + i * 1.7)
-        fill(255, 255, 255, 80 + twinkle * 150)
-        circle(X, Y, 1.5 + twinkle)
-    }
-
-    // Floating islands in three depths: further ones are smaller, slower and hazier.
-    const layers = [
-        { speed: 8, Y: 300, size: 60, top: '#3a2e7a', rock: '#171040', count: 4 },
-        { speed: 18, Y: 360, size: 100, top: '#4a3b96', rock: '#150e3a', count: 3 },
-        { speed: 34, Y: 430, size: 150, top: '#5e4bb0', rock: '#130c34', count: 2 },
-    ]
-    layers.forEach((layer, k) =>
-    {
-        const span = WIDTH + layer.size * 2
-        for (let i = 0; i < layer.count; i++)
-        {
-            const X = ((i * span / layer.count + k * 230 - time * layer.speed) % span + span) % span - layer.size
-            const Y = layer.Y + Math.sin(time * 0.6 + i * 2 + k) * 5 - ((i + k) % 2) * 50
-            drawIsland(X, Y, layer.size * (0.85 + ((i + k) % 3) * 0.15), layer.top, layer.rock)
-        }
-    })
-
-    // A band of glowing mist along the bottom, under the HUD
-    const ctx = drawingContext
-    const mist = ctx.createLinearGradient(0, HEIGHT - 140, 0, HEIGHT)
-    mist.addColorStop(0, 'rgba(120, 90, 220, 0)')
-    mist.addColorStop(1, 'rgba(120, 90, 220, 0.45)')
-    ctx.fillStyle = mist
-    ctx.fillRect(0, HEIGHT - 140, WIDTH, 140)
-    forgetFill()
+    const sky = sprites.bg_sky
+    image(sky.img, 0, 0, sky.w, sky.h)
+    drawLayer('bg_far', 12, HEIGHT - sprites.bg_far.h + 40)
+    drawLayer('bg_near', 40, HEIGHT - sprites.bg_near.h + 90)
 }
 
-// Text with a dark rounded outline so it reads on any background.
-function outlined(value, X, Y, size, fill_ = 255, weight = size / 5)
+// Pixel-font text with a hard drop shadow.
+function shadowText(value, X, Y, size, color_ = 255, depth = 2)
 {
     textSize(size)
-    drawingContext.lineJoin = 'round'
-    stroke(UI_INK)
-    strokeWeight(weight)
-    fill(fill_)
+    fill(INK)
+    text(value, X + depth, Y + depth)
+    fill(color_)
     text(value, X, Y)
-    noStroke()
 }
 
-function panel(X, Y, w, h, r, border)
+function panel(X, Y, w, h, border = 'rgba(255, 255, 255, 0.18)')
 {
-    fill(UI_PANEL)
-    if (border)
-    {
-        stroke(border)
-        strokeWeight(2)
-    }
-    rect(X, Y, w, h, r)
-    noStroke()
-}
-
-// The type loop as three emblems on a circle with arrows from strong to weak.
-function drawTypeWheel(cX, cY, r, emblem)
-{
-    const angles = [-HALF_PI, -HALF_PI + TWO_PI / 3, -HALF_PI + TWO_PI * 2 / 3]
-    const point = (type, radius) => [cX + Math.cos(angles[type]) * radius, cY + Math.sin(angles[type]) * radius]
-    stroke(255, 255, 255, 120)
+    fill(16, 12, 32, 200)
+    stroke(border)
     strokeWeight(2)
-    noFill()
-    for (let type = 0; type < 3; type++)
-    {
-        const weak = STRONG_AGAINST[type]
-        // Arc from this type to the one it beats, with an arrowhead
-        const a0 = angles[type] + 0.5
-        let a1 = angles[weak] - 0.5
-        if (a1 < a0)
-        {
-            a1 += TWO_PI
-        }
-        arc(cX, cY, r * 2, r * 2, a0, a1)
-        const tip = [cX + Math.cos(a1) * r, cY + Math.sin(a1) * r]
-        const dir = a1 + HALF_PI
-        fill(255, 255, 255, 160)
-        noStroke()
-        triangle(
-            tip[0] + Math.cos(dir) * 5, tip[1] + Math.sin(dir) * 5,
-            tip[0] + Math.cos(dir + 2.4) * 5, tip[1] + Math.sin(dir + 2.4) * 5,
-            tip[0] + Math.cos(dir - 2.4) * 5, tip[1] + Math.sin(dir - 2.4) * 5,
-        )
-        noFill()
-        stroke(255, 255, 255, 120)
-    }
+    rect(X, Y, w, h, 4)
     noStroke()
-    for (let type = 0; type < 3; type++)
+}
+
+function hpColor(ratio)
+{
+    return ratio > 0.5 ? '#5ee08a' : ratio > 0.2 ? '#ffc53d' : HURT
+}
+
+// A thin HP bar with an "HP" tag, as in the 2019 version.
+function hpBar(X, Y, w, ratio)
+{
+    fill(INK)
+    rect(X, Y, w, 8, 2)
+    textAlign(LEFT, CENTER)
+    textSize(6)
+    fill(GOLD)
+    text('HP', X + 3, Y + 4.5)
+    const inner = w - 20
+    fill('#3a3450')
+    rect(X + 17, Y + 2, inner, 4)
+    if (ratio > 0)
     {
-        const [X, Y] = point(type, r)
-        drawEmblem(type, X, Y, emblem)
+        fill(hpColor(ratio))
+        rect(X + 17, Y + 2, Math.max(2, Math.round(inner * ratio)), 4)
     }
+}
+
+// The name, level and health box that floats above the active creature.
+function drawInfoBox(form)
+{
+    const sheet = sprites[heroSheet(form.type)]
+    const w = 118
+    const X = Math.round(player.X - w / 2)
+    const Y = Math.max(4, Math.round(player.Y - sheet.h / 2 - 34))
+    panel(X, Y, w, 30, TYPE_INFO[form.type].color)
+    textAlign(LEFT, TOP)
+    textSize(8)
+    fill(255)
+    text(form.name.toUpperCase(), X + 6, Y + 6)
+    textAlign(RIGHT, TOP)
+    fill(GOLD)
+    text('Lv' + form.level, X + w - 6, Y + 6)
+    hpBar(X + 4, Y + 18, w - 8, form.hp / form.maxHP)
+}
+
+// Small icons of the type loop: each element beats the one after it.
+function drawTypeLoop(X, Y)
+{
+    const order = [Type.EMBER, Type.LEAF, Type.TIDE, Type.EMBER]
+    panel(X - 8, Y - 18, 168, 36)
+    order.forEach((type, i) =>
+    {
+        const sheet = 'shot_' + TYPE_INFO[type].key
+        drawSprite(sheet, 0, X + 10 + i * 46, Y, { scale: type === Type.LEAF ? 0.8 : 0.7 })
+        if (i < order.length - 1)
+        {
+            textAlign(CENTER, CENTER)
+            textSize(8)
+            fill(255, 255, 255, 170)
+            text('>', X + 33 + i * 46, Y + 1)
+        }
+    })
 }
 
 function drawHud()
 {
-    textStyle(BOLD)
+    noStroke()
+    textAlign(LEFT, TOP)
+    shadowText('SCORE', 20, 18, 8, '#aab4c8')
+    shadowText(String(score).padStart(6, '0'), 20, 32, 16)
 
-    // Score, top left
-    textAlign(LEFT, CENTER)
-    fill(255, 255, 255, 150)
-    textSize(13)
-    text('SCORE', 24, 22)
-    outlined(score, 22, 50, 34)
+    drawTypeLoop(WIDTH - 172, 34)
 
-    // Type loop, top right
-    panel(WIDTH - 110, 12, 96, 96, 20)
-    drawTypeWheel(WIDTH - 62, 62, 28, 12)
+    if (state === 'playing')
+    {
+        drawInfoBox(forms[active])
+    }
 
-    // One card per form along the bottom
-    const cardW = 220
-    const gap = 12
-    const startX = (WIDTH - cardW * 3 - gap * 2) / 2
+    // The team along the bottom: number key, creature, level and health
+    const slotW = 200
+    const gap = 10
+    const startX = (WIDTH - slotW * 3 - gap * 2) / 2
     forms.forEach((form, i) =>
     {
         const info = TYPE_INFO[form.type]
-        const isActive = i === active
-        const X = startX + i * (cardW + gap)
-        const Y = HEIGHT - 54 - (isActive ? 4 : 0)
+        const X = startX + i * (slotW + gap)
+        const Y = HEIGHT - 50
+        panel(X, Y, slotW, 42, i === active ? info.color : 'rgba(255, 255, 255, 0.18)')
 
-        if (isActive)
+        push()
+        if (form.fainted)
         {
-            drawGlow(X + cardW / 2, Y + 22, 260, info.glow, 0.18)
+            tint(120, 120, 140)
         }
-        panel(X, Y, cardW, 44, 14, isActive ? info.color : 'rgba(255, 255, 255, 0.08)')
-        drawCreature(form.type, X + 24, Y + 23, 30, { fainted: form.fainted, glow: false, time: isActive ? undefined : 0.5 })
+        drawHero(form.type, X + 26, Y + 21, { fainted: form.fainted }, { scale: 0.46 })
+        pop()
 
-        textAlign(LEFT, CENTER)
-        textSize(16)
-        fill(form.fainted ? 130 : 255)
-        text(form.name, X + 48, Y + 15)
-        textSize(12)
-        fill(255, 255, 255, form.fainted ? 90 : 150)
-        text('Lv ' + form.level, X + 48 + textWidth(form.name) * (16 / 12) + 8, Y + 16)
-
-        textAlign(RIGHT, CENTER)
-        textSize(12)
-        fill(255, 255, 255, 120)
-        text(i + 1, X + cardW - 12, Y + 15)
-
-        // Health bar with an experience sliver under it
-        const barX = X + 48
-        const barW = cardW - 60
-        fill(0, 0, 0, 120)
-        rect(barX, Y + 26, barW, 7, 4)
-        const ratio = form.hp / form.maxHP
-        fill(ratio > 0.5 ? '#5ee08a' : ratio > 0.2 ? '#ffc53d' : '#ff5d73')
-        if (ratio > 0)
-        {
-            rect(barX, Y + 26, Math.max(7, barW * ratio), 7, 4)
-        }
-        fill(withAlpha(GOLD, 200))
-        rect(barX, Y + 36, barW * (form.experience / form.nextLevelAt), 2, 1)
+        textAlign(LEFT, TOP)
+        textSize(8)
+        fill(form.fainted ? 120 : 255)
+        text(form.name.toUpperCase(), X + 52, Y + 8)
+        textAlign(RIGHT, TOP)
+        fill(form.fainted ? 120 : GOLD)
+        text('Lv' + form.level, X + slotW - 24, Y + 8)
+        fill(255, 255, 255, 110)
+        text(i + 1, X + slotW - 8, Y + 8)
+        hpBar(X + 50, Y + 24, slotW - 58, form.hp / form.maxHP)
     })
-    textStyle(NORMAL)
 }
 
 function drawTitle()
 {
-    fill(8, 6, 28, 110)
     noStroke()
+    fill(8, 6, 24, 120)
     rect(0, 0, WIDTH, HEIGHT)
-    const time = millis() / 1000
-
     textAlign(CENTER, CENTER)
-    textStyle(BOLD)
-    drawingContext.shadowColor = 'rgba(255, 120, 200, 0.6)'
-    drawingContext.shadowBlur = 30
-    outlined('Element Shooter', WIDTH / 2, 92, 64, 255, 12)
-    drawingContext.shadowBlur = 0
-    drawingContext.shadowColor = 'transparent'
-    textStyle(NORMAL)
-    fill(255, 255, 255, 190)
-    textSize(18)
-    text('Switch to the element that beats each enemy', WIDTH / 2, 142)
 
-    // The three heroes on little floating islands
-    for (let i = 0; i < 3; i++)
+    // Logo: one line per word, each with a chunky stacked shadow
+    const words = [['ELEMENT', 96], ['SHOOTER', 150]]
+    words.forEach(([word, Y]) =>
     {
-        const X = WIDTH / 2 + (i - 1) * 190
-        const bob = Math.sin(time * 1.8 + i * 1.3) * 7
-        drawIsland(X, 318 + bob * 0.4, 130, '#6a56bd', '#1a1246')
-        drawCreature(i, X, 262 + bob, 86)
-        textStyle(BOLD)
-        outlined(TYPE_INFO[i].name, X, 356, 22, TYPE_INFO[i].light, 5)
-        textStyle(NORMAL)
-    }
-
-    // The type loop in words
-    textSize(16)
-    const rules = ['Ember burns Leaf', 'Leaf drinks Tide', 'Tide douses Ember']
-    const ruleTypes = [Type.EMBER, Type.LEAF, Type.TIDE]
-    rules.forEach((rule, i) =>
-    {
-        const X = WIDTH / 2 + (i - 1) * 190
-        drawEmblem(ruleTypes[i], X - textWidth(rule) / 2 - 14, 402, 9)
-        fill(255, 255, 255, 200)
-        text(rule, X + 6, 401)
+        textSize(word === 'ELEMENT' ? 44 : 34)
+        for (let d = 6; d > 0; d -= 2)
+        {
+            fill(d > 3 ? INK : '#3a2a6a')
+            text(word, WIDTH / 2 + d, Y + d)
+        }
+        fill(word === 'ELEMENT' ? '#ffffff' : GOLD)
+        text(word, WIDTH / 2, Y)
     })
 
-    // Play button
-    const pulse = 1 + Math.sin(time * 4) * 0.025
-    push()
-    translate(WIDTH / 2, 466)
-    scale(pulse)
-    drawingContext.shadowColor = 'rgba(255, 140, 90, 0.7)'
-    drawingContext.shadowBlur = 24
-    fill('#ff7a59')
-    rect(-130, -24, 260, 48, 24)
-    drawingContext.shadowBlur = 0
-    drawingContext.shadowColor = 'transparent'
-    fill(255)
-    textStyle(BOLD)
-    textSize(20)
-    text('Press Enter to play', 0, 1)
-    textStyle(NORMAL)
-    pop()
+    // The three creatures, each over its element's name
+    for (let i = 0; i < 3; i++)
+    {
+        const X = WIDTH / 2 + (i - 1) * 220
+        const info = TYPE_INFO[i]
+        drawHero(i, X, 278, {}, { scale: 1.5 })
+        shadowText(info.creature.toUpperCase(), X, 352, 10)
+        shadowText(info.name.toUpperCase() + ' TYPE', X, 372, 8, info.light)
+    }
+
+    textSize(8)
+    fill(220)
+    text('EMBER BURNS LEAF  -  LEAF DRINKS TIDE  -  TIDE DOUSES EMBER', WIDTH / 2, 420)
+    fill(170)
+    text('SWITCH TO THE ELEMENT THAT BEATS EACH ENEMY', WIDTH / 2, 440)
+
+    if (Math.floor(millis() / 500) % 2 === 0)
+    {
+        shadowText('PRESS ENTER OR CLICK TO PLAY', WIDTH / 2, 492, 12)
+    }
 }
 
 function drawGameOver()
 {
-    const t = Math.min(1, (millis() - overTime) / 400)
-    const ease = 1 - (1 - t) ** 3
-    fill(8, 6, 28, 150 * ease)
     noStroke()
+    fill(8, 6, 24, 170)
     rect(0, 0, WIDTH, HEIGHT)
-
-    push()
-    translate(WIDTH / 2, HEIGHT / 2 - 30 + (1 - ease) * 40)
-    drawingContext.globalAlpha = ease
-    panel(-200, -110, 400, 220, 24, 'rgba(255, 255, 255, 0.12)')
-
     textAlign(CENTER, CENTER)
-    textStyle(BOLD)
-    outlined('Game over', 0, -70, 40, 255, 8)
-
-    const stats = [['SCORE', score, -90], ['SURVIVED', Math.floor(elapsed) + 's', 90]]
-    stats.forEach(([label, value, X]) =>
+    shadowText('GAME OVER', WIDTH / 2, HEIGHT / 2 - 70, 32, '#ffffff', 4)
+    shadowText('SCORE ' + score, WIDTH / 2, HEIGHT / 2 - 10, 12, GOLD)
+    shadowText('SURVIVED ' + Math.floor(elapsed) + 'S', WIDTH / 2, HEIGHT / 2 + 14, 10, '#aab4c8')
+    if (millis() - overTime > 600 && Math.floor(millis() / 500) % 2 === 0)
     {
-        fill(255, 255, 255, 140)
-        textSize(13)
-        text(label, X, -20)
-        fill(255)
-        textSize(38)
-        text(value, X, 14)
-    })
-
-    fill('#ff7a59')
-    rect(-120, 52, 240, 40, 20)
-    fill(255)
-    textSize(17)
-    text('Enter to play again', 0, 72)
-    textStyle(NORMAL)
-    pop()
+        shadowText('PRESS ENTER TO PLAY AGAIN', WIDTH / 2, HEIGHT / 2 + 64, 10)
+    }
 }
 
 // ---------- Input ----------

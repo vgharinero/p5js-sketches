@@ -14,7 +14,7 @@ I first wrote them in 2019 while learning to program, and came back to them in 2
 | | Sketch | What's interesting about it |
 |---|---|---|
 | <img src="AStar/preview.png" width="160" alt=""> | **[A\* Pathfinding Visualizer](AStar/)** | A\*, Dijkstra and greedy best-first search on a binary heap, animated one node at a time. A maze generator, live re-routing while you draw walls, and unit tests checked against a BFS reference. |
-| <img src="ElementShooter/preview.png" width="160" alt=""> | **[Element Shooter](ElementShooter/)** | A shooter built on a three-element type system, with a team of creatures that each have their own level and health. Particles, screen shake and synthesized sound, all drawn in code. |
+| <img src="ElementShooter/preview.png" width="160" alt=""> | **[Element Shooter](ElementShooter/)** | A shooter built on a three-element type system, with a team of creatures that each have their own level and health. Animated pixel-art sprites, parallax background and synthesized sound. |
 | <img src="Platformer/preview.png" width="160" alt=""> | **[Platformer](Platformer/)** | Tile collisions resolved one axis at a time, frame-rate independent physics, coyote time, jump buffering, variable jump height and a parallax camera. The level is an ASCII map. |
 | <img src="Pool/preview.png" width="160" alt=""> | **[Pool](Pool/)** | Elastic collisions between equal-mass balls with sub-stepping, cushions, pockets and a pull-back cue with a power meter. |
 | <img src="SkyHopper/preview.png" width="160" alt=""> | **[Sky Hopper](SkyHopper/)** | A one-button arcade game with layered, parallax scenery drawn in code, and a sky that follows your local time of day. |
@@ -60,7 +60,7 @@ index.html          the gallery page
 
 ## Credits
 
-All art and sound are generated in code. The fonts are [Fredoka](https://fonts.google.com/specimen/Fredoka) (Sky Hopper) and [Baloo 2](https://fonts.google.com/specimen/Baloo+2) (Element Shooter), both under the SIL Open Font License.
+Sound is synthesized in code, and so is the art, except for Element Shooter, which uses original sprites generated with an image model. The fonts are [Fredoka](https://fonts.google.com/specimen/Fredoka) (Sky Hopper) and [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) (Element Shooter), both under the SIL Open Font License.
 
 ## License
 

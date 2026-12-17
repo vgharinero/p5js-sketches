@@ -1,12 +1,12 @@
 // Three elements in a rock-paper-scissors loop: Ember burns Leaf, Leaf drinks Tide, Tide douses Ember.
 const Type = Object.freeze({ LEAF: 0, TIDE: 1, EMBER: 2 })
 
-// color: main body · light: highlights · dark: outlines · glow: light effects
-// shadow: body colour of the corrupted enemies of that element
+// key: the element's name in sprite file names · creature: the player's creature of that element
+// color, light, dark: UI colours for text, bars and highlights
 const TYPE_INFO = [
-    { name: 'Leaf', color: '#5ccf6a', light: '#c4f7a8', dark: '#1d5c33', glow: '#6dff8a', shadow: '#1f3b2c' },
-    { name: 'Tide', color: '#3fa4ff', light: '#b3e1ff', dark: '#173f86', glow: '#4fb6ff', shadow: '#1a2650' },
-    { name: 'Ember', color: '#ff7a2e', light: '#ffd57e', dark: '#8e2a0b', glow: '#ff8a3d', shadow: '#2e1a1c' },
+    { name: 'Leaf', key: 'leaf', creature: 'Thistle', color: '#5ccf6a', light: '#c4f7a8', dark: '#1d5c33' },
+    { name: 'Tide', key: 'tide', creature: 'Ripple', color: '#3fa4ff', light: '#b3e1ff', dark: '#173f86' },
+    { name: 'Ember', key: 'ember', creature: 'Cinder', color: '#ff7a2e', light: '#ffd57e', dark: '#8e2a0b' },
 ]
 
 // STRONG_AGAINST[a] is the type that a deals double damage to.

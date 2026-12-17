@@ -385,23 +385,59 @@ function drawInfoBox(form)
     hpBar(X + 4, Y + 18, w - 8, form.hp / form.maxHP)
 }
 
-// Small icons of the type loop: each element beats the one after it.
-function drawTypeLoop(X, Y)
+// The type loop as a wheel: each element points clockwise at the one it beats.
+const WHEEL_ICON_SCALE = [0.72, 0.5, 0.58] // leaf, tide, ember shots fit a 24px circle
+
+function drawTypeWheel(cX, cY)
 {
-    const order = [Type.EMBER, Type.LEAF, Type.TIDE, Type.EMBER]
-    panel(X - 8, Y - 18, 168, 36)
-    order.forEach((type, i) =>
+    const r = 30
+    // Ember at the top, then clockwise Leaf and Tide, so the arrows follow Ember > Leaf > Tide > Ember.
+    const angles = { [Type.EMBER]: -HALF_PI, [Type.LEAF]: -HALF_PI + TWO_PI / 3, [Type.TIDE]: -HALF_PI + TWO_PI * 2 / 3 }
+
+    fill(16, 12, 32, 200)
+    stroke('rgba(255, 255, 255, 0.18)')
+    strokeWeight(2)
+    circle(cX, cY, (r + 22) * 2)
+
+    // Arrows between the icons
+    const gap = 0.55
+    for (let type = 0; type < 3; type++)
     {
-        const sheet = 'shot_' + TYPE_INFO[type].key
-        drawSprite(sheet, 0, X + 10 + i * 46, Y, { scale: type === Type.LEAF ? 0.8 : 0.7 })
-        if (i < order.length - 1)
+        const from = angles[type] + gap
+        let to = angles[STRONG_AGAINST[type]] - gap
+        if (to < from)
         {
-            textAlign(CENTER, CENTER)
-            textSize(8)
-            fill(255, 255, 255, 170)
-            text('>', X + 33 + i * 46, Y + 1)
+            to += TWO_PI
         }
-    })
+        noFill()
+        stroke(255, 255, 255, 150)
+        strokeWeight(2)
+        arc(cX, cY, r * 2, r * 2, from, to)
+
+        const tipX = cX + Math.cos(to) * r
+        const tipY = cY + Math.sin(to) * r
+        const dir = to + HALF_PI
+        noStroke()
+        fill(255, 255, 255, 190)
+        triangle(
+            tipX + Math.cos(dir) * 5, tipY + Math.sin(dir) * 5,
+            tipX + Math.cos(dir + 2.3) * 5, tipY + Math.sin(dir + 2.3) * 5,
+            tipX + Math.cos(dir - 2.3) * 5, tipY + Math.sin(dir - 2.3) * 5,
+        )
+    }
+
+    // One icon per element, on a dark disc ringed in its colour
+    for (let type = 0; type < 3; type++)
+    {
+        const X = cX + Math.cos(angles[type]) * r
+        const Y = cY + Math.sin(angles[type]) * r
+        fill(INK)
+        stroke(TYPE_INFO[type].color)
+        strokeWeight(2)
+        circle(X, Y, 28)
+        noStroke()
+        drawSprite('shot_' + TYPE_INFO[type].key, 0, X, Y, { scale: WHEEL_ICON_SCALE[type] })
+    }
 }
 
 function drawHud()
@@ -411,7 +447,7 @@ function drawHud()
     shadowText('SCORE', 20, 18, 8, '#aab4c8')
     shadowText(String(score).padStart(6, '0'), 20, 32, 16)
 
-    drawTypeLoop(WIDTH - 172, 34)
+    drawTypeWheel(WIDTH - 64, 64)
 
     if (state === 'playing')
     {

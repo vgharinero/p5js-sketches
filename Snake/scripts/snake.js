@@ -1,119 +1,129 @@
-function Snake() 
+// Named Direction.* so they don't clash with p5's own LEFT / RIGHT constants.
+const Direction = Object.freeze({ UP: 0, DOWN: 1, LEFT: 2, RIGHT: 3 })
+
+const DIRECTION_VECTORS = [
+    { X: 0, Y: -1 },
+    { X: 0, Y: 1 },
+    { X: -1, Y: 0 },
+    { X: 1, Y: 0 },
+]
+
+function opposite(direction)
 {
+    return direction ^ 1
+}
 
-    this.restart
-
-    this.setup = function() 
+class Snake
+{
+    constructor(cols, rows)
     {
-        this.history = []
-        
-        this.direction = 1
+        this.cols = cols
+        this.rows = rows
+        this.reset()
+    }
 
-        this.body_length = 3
+    reset()
+    {
+        this.direction = Direction.DOWN
+        this.queuedTurns = []
+        this.length = 4
+        this.dead = false
 
-        this.X = width/2 - 40
-        this.Y = height/2 - 40
-
-        for (let i = this.body_length; i > -1; i--)
+        // Body cells in grid coordinates, tail first and head last.
+        const startX = this.cols / 2 - 1
+        const startY = this.rows / 2 - 1
+        this.body = []
+        for (let i = this.length - 1; i >= 0; i--)
         {
-            this.history.push({X: this.X, Y: this.Y - (40 * i)})
+            this.body.push({ X: startX, Y: startY - i })
         }
     }
 
-    this.show = function() 
+    get head()
     {
-        this.restart = false
+        return this.body[this.body.length - 1]
+    }
 
-        if (this.Y >= height)
+    // Turns are queued so two quick key presses within one tick both count,
+    // and a turn can never reverse the snake into itself.
+    turn(direction)
+    {
+        const current = this.queuedTurns.length ? this.queuedTurns[this.queuedTurns.length - 1] : this.direction
+        if (direction === current || direction === opposite(current) || this.queuedTurns.length >= 2)
         {
-            this.Y = 0
+            return
         }
-        if (this.Y <= -40)
+        this.queuedTurns.push(direction)
+    }
+
+    update()
+    {
+        if (this.queuedTurns.length)
         {
-            this.Y = height - 40
-        }
-        if (this.X >= width)
-        {
-            this.X = 0
-        }
-        if (this.X <= -40)
-        {
-            this.X = width - 40
+            this.direction = this.queuedTurns.shift()
         }
 
-        let new_point = {X: this.X, Y: this.Y}
-        this.history.forEach(point => 
-            {
-                if (new_point.X == point.X && new_point.Y == point.Y)
-                {
-                    this.restart = true
-                }
-            }
-        )
-    
-        this.history.push(new_point)
+        const step = DIRECTION_VECTORS[this.direction]
+        const next = {
+            X: (this.head.X + step.X + this.cols) % this.cols,
+            Y: (this.head.Y + step.Y + this.rows) % this.rows,
+        }
 
+        // The tail moves out of the way this tick unless the snake is growing.
+        const growing = this.body.length < this.length
+        const obstacles = growing ? this.body : this.body.slice(1)
+        if (obstacles.some(cell => cell.X === next.X && cell.Y === next.Y))
+        {
+            this.dead = true
+            return
+        }
+
+        this.body.push(next)
+        while (this.body.length > this.length)
+        {
+            this.body.shift()
+        }
+    }
+
+    occupies(point)
+    {
+        return this.body.some(cell => cell.X === point.X && cell.Y === point.Y)
+    }
+
+    eat()
+    {
+        this.length++
+    }
+
+    show(cellSize)
+    {
         strokeWeight(3)
-        stroke(51)
-        fill('white')
-        rect(this.X, this.Y, 40, 40)
+        stroke(15)
+        fill(this.dead ? 'gray' : 'white')
+        this.body.forEach(cell => rect(cell.X * cellSize, cell.Y * cellSize, cellSize, cellSize))
 
-        for (let i = 1; i < this.body_length; i++)
-        {
-            rect(this.history[this.history.length - i - 1].X, this.history[this.history.length - i - 1].Y, 40, 40)
-        }
-
+        const X = this.head.X * cellSize
+        const Y = this.head.Y * cellSize
         noStroke()
         fill('black')
         switch (this.direction)
         {
-            case 0:
-                rect(this.X + 8, this.Y + 10, 6, 6)
-                rect(this.X + 26, this.Y + 10, 6, 6)
+            case Direction.UP:
+                rect(X + 8, Y + 10, 6, 6)
+                rect(X + 26, Y + 10, 6, 6)
                 break
-            case 1:
-                rect(this.X + 8, this.Y + 24, 6, 6)
-                rect(this.X + 26, this.Y + 24, 6, 6)
+            case Direction.DOWN:
+                rect(X + 8, Y + 24, 6, 6)
+                rect(X + 26, Y + 24, 6, 6)
                 break
-            case 2:
-                rect(this.X + 10, this.Y + 8, 6, 6)
-                rect(this.X + 10, this.Y + 26, 6, 6)
+            case Direction.LEFT:
+                rect(X + 10, Y + 8, 6, 6)
+                rect(X + 10, Y + 26, 6, 6)
                 break
-            case 3:
-                rect(this.X + 24, this.Y + 8, 6, 6)
-                rect(this.X + 24, this.Y + 26, 6, 6)
-                break
-        }
-
-        while (this.history.length > this.body_length)
-        {
-            this.history.shift()
-        }
-        
-    }
-
-    this.update = function()
-    {
-        switch (this.direction)
-        {
-            case 0:
-                this.Y -= 40
-                break
-            case 1:
-                this.Y += 40
-                break
-            case 2:
-                this.X -= 40
-                break
-            case 3:
-                this.X += 40
+            case Direction.RIGHT:
+                rect(X + 24, Y + 8, 6, 6)
+                rect(X + 24, Y + 26, 6, 6)
                 break
         }
     }
-
-    this.eat = function()
-    {
-        this.body_length++
-    }
-
 }

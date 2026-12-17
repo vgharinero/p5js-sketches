@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Element Shooter · p5.js sketches</title>
+        <link rel="icon" href="../shared/favicon.svg">
+        <meta name="description" content="A side-scrolling shooter built on a rock-paper-scissors type system. Switch between three elemental creatures, each with its own level and health.">
+        <meta property="og:type" content="website">
+        <meta property="og:title" content="Element Shooter · p5.js Sketches">
+        <meta property="og:description" content="A side-scrolling shooter built on a rock-paper-scissors type system. Switch between three elemental creatures, each with its own level and health.">
+        <meta property="og:url" content="https://vgharinero.github.io/p5js-sketches/ElementShooter/">
+        <meta property="og:image" content="https://vgharinero.github.io/p5js-sketches/ElementShooter/preview.png">
+        <meta property="og:image:width" content="960">
+        <meta property="og:image:height" content="540">
+        <meta name="twitter:card" content="summary_large_image">
+        <link rel="stylesheet" href="../shared/sketch.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+        <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+        <script src="../shared/fit-canvas.js"></script>
+        <script src="../shared/sfx.js"></script>
+        <script src="scripts/types.js"></script>
+        <script src="scripts/sprite-data.js"></script>
+        <script src="scripts/sprites.js"></script>
+        <script src="scripts/effects.js"></script>
+        <script src="scripts/player.js"></script>
+        <script src="scripts/enemy.js"></script>
+        <script src="scripts/bullet.js"></script>
+        <script src="scripts/main.js"></script>
+    </head>
+    <body>
+        <header class="topbar">
+            <a href="../">&larr; All sketches</a>
+            <h1>Element Shooter</h1>
+        </header>
+        <p class="keyboard-note">This one needs a keyboard, so it is best played on a computer. On this device, try <a href="../SkyHopper/">Sky Hopper</a>, <a href="../Pool/">Pool</a> or <a href="../AStar/">the A* visualizer</a>.</p>
+        <main id="stage"></main>
+        <p class="controls"><kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to move &middot; hold <kbd>Space</kbd> to shoot &middot; <kbd>X</kbd> or <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to switch element &middot; <kbd>Enter</kbd> to start</p>
+    </body>
+</html>

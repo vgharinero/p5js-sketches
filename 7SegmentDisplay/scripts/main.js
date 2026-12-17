@@ -1,82 +1,101 @@
-const SEGMENT_ANCHOR = 20
-const SEGMENT_HORIZONTAL_LENGHT = 60
-const SEGMENT_VERTICAL_LENGHT = 90
-const TRIANGLE_LENGHT = 10.2
-const HOR_PADDING = 4
-const VERT_PADDING = 2
+const DIGIT_COUNT = 6
+const DIGIT_GAP = 40
+const MARGIN = 50
 
-const GRAY = [25]
-const RED = [255, 0, 0]
+const OFF = [30, 8, 8]
+const ON = [255, 40, 40]
 
-const DIGITS = [
-    [RED, RED, RED, RED, RED, GRAY, RED],
-    [GRAY, RED, GRAY, RED, GRAY, GRAY, GRAY],
-    [GRAY, RED, RED, GRAY, RED, RED, RED],
-    [GRAY, RED, GRAY, RED, RED, RED, RED],
-    [RED, RED, GRAY, RED, GRAY, RED, GRAY],
-    [RED, GRAY, GRAY, RED, RED, RED, RED],
-    [RED, GRAY, RED, RED, RED, RED, RED],
-    [GRAY, RED, GRAY, RED, RED, GRAY, GRAY],
-    [RED, RED, RED, RED, RED, RED, RED],
-    [RED, RED, GRAY, RED, RED, RED, RED],
-]
-
-let segments = []
-let initX, initY
-
-function setup() 
-{
-    createCanvas(500, 500)
-
-    initX = (width - (SEGMENT_HORIZONTAL_LENGHT + SEGMENT_ANCHOR * 2 + HOR_PADDING * 2)) / 2
-    initY = (height - (SEGMENT_VERTICAL_LENGHT * 2 + TRIANGLE_LENGHT * 2)) / 2
-
-    setUpSegments()
-    setUpUI()
+// Which segments light up for each character (see the order in segment.js).
+// 1 = on, 0 = off.
+const PATTERNS = {
+    '0': [1, 1, 1, 1, 1, 0, 1],
+    '1': [0, 1, 0, 1, 0, 0, 0],
+    '2': [0, 1, 1, 0, 1, 1, 1],
+    '3': [0, 1, 0, 1, 1, 1, 1],
+    '4': [1, 1, 0, 1, 0, 1, 0],
+    '5': [1, 0, 0, 1, 1, 1, 1],
+    '6': [1, 0, 1, 1, 1, 1, 1],
+    '7': [0, 1, 0, 1, 1, 0, 0],
+    '8': [1, 1, 1, 1, 1, 1, 1],
+    '9': [1, 1, 0, 1, 1, 1, 1],
+    'A': [1, 1, 1, 1, 1, 1, 0],
+    'B': [1, 0, 1, 1, 0, 1, 1],
+    'C': [1, 0, 1, 0, 1, 0, 1],
+    'D': [0, 1, 1, 1, 0, 1, 1],
+    'E': [1, 0, 1, 0, 1, 1, 1],
+    'F': [1, 0, 1, 0, 1, 1, 0],
+    '-': [0, 0, 0, 0, 0, 1, 0],
+    ' ': [0, 0, 0, 0, 0, 0, 0],
 }
 
-function setUpUI()
+const digits = []
+let input
+let clockButton
+let clockMode = false
+
+function setup()
 {
-    input = createInput();
-    button = createButton('SHOW');
+    const displayWidth = DIGIT_COUNT * DIGIT_WIDTH + (DIGIT_COUNT - 1) * DIGIT_GAP
+    createCanvas(displayWidth + MARGIN * 2, DIGIT_HEIGHT + MARGIN * 2).parent('stage')
 
-    input.position((innerWidth - input.width - button.width)/2, (innerHeight - height)/2 + height - input.height * 2);
-    button.position(input.x + input.width, (innerHeight - height)/2 + height - input.height * 2);
-
-    button.mousePressed(() => showNumber(input.value()))
-
-    textAlign(CENTER);
-    textSize(50);
-}
-
-function setUpSegments()
-{
-    segments.push(new Segment(false, initX, initY, GRAY))
-    segments.push(new Segment(false, initX + SEGMENT_HORIZONTAL_LENGHT + SEGMENT_ANCHOR + HOR_PADDING * 2, initY, GRAY))
-    segments.push(new Segment(false, initX, initY + SEGMENT_VERTICAL_LENGHT + TRIANGLE_LENGHT * 2, GRAY))
-    segments.push(new Segment(false, initX + SEGMENT_HORIZONTAL_LENGHT + SEGMENT_ANCHOR + HOR_PADDING * 2, initY + SEGMENT_VERTICAL_LENGHT + TRIANGLE_LENGHT * 2, GRAY))
-
-    segments.push(new Segment(true, initX + SEGMENT_ANCHOR + HOR_PADDING, initY - SEGMENT_ANCHOR - VERT_PADDING, GRAY))
-    segments.push(new Segment(true, initX + SEGMENT_ANCHOR + HOR_PADDING, initY + SEGMENT_VERTICAL_LENGHT, GRAY))
-    segments.push(new Segment(true, initX + SEGMENT_ANCHOR + HOR_PADDING, initY + SEGMENT_VERTICAL_LENGHT * 2 + SEGMENT_ANCHOR + VERT_PADDING, GRAY))
-}
-
-function showNumber(number)
-{
-    number = Number(number)
-    if (isNaN(number) || number < 0 || number > 9)
+    for (let i = 0; i < DIGIT_COUNT; i++)
     {
-        console.log('Cannot display ' + number + '!')
-        return
+        digits.push(new Digit(MARGIN + i * (DIGIT_WIDTH + DIGIT_GAP), MARGIN))
     }
-    segments.forEach((segment, i) => 
-    {
-        segment.color = DIGITS[number][i]
-    })
+
+    input = select('#value')
+    input.value('2019')
+    input.input(() => setClockMode(false))
+
+    clockButton = select('#clock')
+    clockButton.mousePressed(() => setClockMode(!clockMode))
 }
 
-function draw() 
+function setClockMode(enabled)
+{
+    clockMode = enabled
+    clockButton.elt.classList.toggle('active', enabled)
+}
+
+// Right-aligns the text in the display, like a calculator.
+function currentText()
+{
+    if (clockMode)
+    {
+        return [hour(), minute(), second()].map(n => nf(n, 2)).join('')
+    }
+    const text = input.value().toUpperCase().slice(-DIGIT_COUNT)
+    return text.padStart(DIGIT_COUNT, ' ')
+}
+
+function draw()
 {
     background(0)
-    segments.forEach(segment => segment.show())
+
+    const text = currentText()
+    digits.forEach((digit, i) =>
+    {
+        const pattern = PATTERNS[text[i]] || PATTERNS[' ']
+        digit.show(pattern, ON, OFF)
+    })
+
+    if (clockMode)
+    {
+        drawColon(1)
+        drawColon(3)
+    }
+}
+
+// The blinking dots between hours, minutes and seconds.
+function drawColon(afterDigit)
+{
+    if (millis() % 1000 > 500)
+    {
+        return
+    }
+    const X = MARGIN + (afterDigit + 1) * (DIGIT_WIDTH + DIGIT_GAP) - DIGIT_GAP / 2
+    noStroke()
+    fill(ON)
+    circle(X, MARGIN + DIGIT_HEIGHT * 0.33, 12)
+    circle(X, MARGIN + DIGIT_HEIGHT * 0.67, 12)
 }

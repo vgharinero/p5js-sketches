@@ -1,0 +1,157 @@
+/* Shared page chrome for every sketch. */
+
+:root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --text: #e6e8ec;
+    --muted: #8b909a;
+    --accent: #6cb6ff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color-scheme: dark;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+}
+
+.topbar {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 12px 20px;
+    border-bottom: 1px solid #23262e;
+}
+
+.topbar a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.topbar a:hover {
+    color: var(--accent);
+}
+
+.topbar h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+#stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px;
+    overflow: hidden;
+}
+
+#stage canvas {
+    display: block;
+    border-radius: 6px;
+    touch-action: none;
+}
+
+.controls {
+    margin: 0;
+    padding: 10px 20px 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.controls kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border: 1px solid #3a3f4a;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--panel);
+    color: var(--text);
+    font: 12px ui-monospace, monospace;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px 0;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.toolbar input,
+.toolbar select,
+.toolbar button {
+    font: inherit;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid #2c313b;
+    border-radius: 6px;
+    padding: 6px 12px;
+}
+
+.toolbar input:focus,
+.toolbar select:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+}
+
+.toolbar button {
+    cursor: pointer;
+}
+
+.toolbar button:hover {
+    border-color: var(--accent);
+}
+
+.toolbar button.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b0d11;
+}
+
+.toolbar .stat {
+    min-width: 9em;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Shown only on touch-first devices, for sketches that need a keyboard. */
+.keyboard-note {
+    display: none;
+    margin: 12px 20px 0;
+    padding: 10px 14px;
+    border: 1px solid #3a3320;
+    border-radius: 8px;
+    background: #1f1b10;
+    color: #e8d9a8;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.keyboard-note a {
+    color: var(--accent);
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .keyboard-note {
+        display: block;
+    }
+}

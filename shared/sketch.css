@@ -132,3 +132,26 @@ body {
     min-width: 9em;
     font-variant-numeric: tabular-nums;
 }
+
+/* Shown only on touch-first devices, for sketches that need a keyboard. */
+.keyboard-note {
+    display: none;
+    margin: 12px 20px 0;
+    padding: 10px 14px;
+    border: 1px solid #3a3320;
+    border-radius: 8px;
+    background: #1f1b10;
+    color: #e8d9a8;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.keyboard-note a {
+    color: var(--accent);
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .keyboard-note {
+        display: block;
+    }
+}

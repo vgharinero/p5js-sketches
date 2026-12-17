@@ -6,6 +6,14 @@
         <title>p5.js Sketches</title>
         <link rel="icon" href="shared/favicon.svg">
         <meta name="description" content="Browser games and algorithm visualizations built with p5.js: an A* pathfinding visualizer, a platformer, pool physics and more.">
+        <meta property="og:type" content="website">
+        <meta property="og:title" content="p5.js Sketches">
+        <meta property="og:description" content="Browser games and algorithm visualizations built with p5.js: an A* pathfinding visualizer, a platformer, pool physics and more.">
+        <meta property="og:url" content="https://vgharinero.github.io/p5js-sketches/">
+        <meta property="og:image" content="https://vgharinero.github.io/p5js-sketches/shared/social-preview.png">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta name="twitter:card" content="summary_large_image">
         <style>
             :root {
                 --bg: #0f1115;
@@ -146,6 +154,19 @@
                 font-size: 12px;
             }
 
+            /* Only worth saying on touch-first devices. */
+            .tag.keyboard {
+                display: none;
+                background: #2a2414;
+                color: #e8d9a8;
+            }
+
+            @media (hover: none) and (pointer: coarse) {
+                .tag.keyboard {
+                    display: inline-block;
+                }
+            }
+
             .source {
                 position: relative;
                 z-index: 1;
@@ -246,6 +267,7 @@
                         <div class="meta">
                             <span class="tag">Game</span>
                             <span class="tag">Pixel art</span>
+                            <span class="tag keyboard">Needs a keyboard</span>
                             <a class="source" href="https://github.com/vgharinero/p5js-sketches/tree/master/ElementShooter">Source &rarr;</a>
                         </div>
                     </div>
@@ -259,6 +281,7 @@
                         <div class="meta">
                             <span class="tag">Game</span>
                             <span class="tag">Physics</span>
+                            <span class="tag keyboard">Needs a keyboard</span>
                             <a class="source" href="https://github.com/vgharinero/p5js-sketches/tree/master/Platformer">Source &rarr;</a>
                         </div>
                     </div>
@@ -309,6 +332,7 @@
                         <p>Grid-based Snake with wrap-around edges, buffered turns and a saved best score.</p>
                         <div class="meta">
                             <span class="tag">Game</span>
+                            <span class="tag keyboard">Needs a keyboard</span>
                             <a class="source" href="https://github.com/vgharinero/p5js-sketches/tree/master/Snake">Source &rarr;</a>
                         </div>
                     </div>

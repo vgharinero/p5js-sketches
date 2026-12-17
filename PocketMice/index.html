@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Pocket Mice · p5.js sketches</title>
+        <link rel="icon" href="../shared/favicon.svg">
+        <meta name="description" content="Natural selection you can paint: rock pocket mice inherit a fur-colour gene, owls hunt the ones they can see, and dark fur takes over the lava flows. A guest sketch designed and written by Claude.">
+        <meta property="og:type" content="website">
+        <meta property="og:title" content="Pocket Mice · p5.js Sketches">
+        <meta property="og:description" content="Natural selection you can paint: rock pocket mice inherit a fur-colour gene, owls hunt the ones they can see, and dark fur takes over the lava flows. A guest sketch designed and written by Claude.">
+        <meta property="og:url" content="https://vgharinero.github.io/p5js-sketches/PocketMice/">
+        <meta property="og:image" content="https://vgharinero.github.io/p5js-sketches/PocketMice/preview.png">
+        <meta property="og:image:width" content="960">
+        <meta property="og:image:height" content="600">
+        <meta name="twitter:card" content="summary_large_image">
+        <link rel="stylesheet" href="../shared/sketch.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&display=swap" rel="stylesheet">
+        <style>
+            .toolbar .group {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+            }
+
+            .toolbar .group span {
+                margin-right: 4px;
+            }
+
+            .toolbar .divider {
+                width: 1px;
+                height: 22px;
+                margin: 0 4px;
+                background: #2c313b;
+            }
+
+            .toolbar #mutation {
+                width: 90px;
+                padding: 0;
+                accent-color: var(--accent);
+            }
+
+            .credit {
+                margin: -8px 0 0;
+                padding: 0 20px 16px;
+                text-align: center;
+                color: var(--muted);
+                font-size: 13px;
+            }
+        </style>
+        <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+        <script src="../shared/fit-canvas.js"></script>
+        <script src="../shared/sfx.js"></script>
+        <script src="scripts/genetics.js"></script>
+        <script src="scripts/simulation.js"></script>
+        <script src="scripts/terrain-art.js"></script>
+        <script src="scripts/creatures.js"></script>
+        <script src="scripts/hud.js"></script>
+        <script src="scripts/main.js"></script>
+    </head>
+    <body>
+        <header class="topbar">
+            <a href="../">&larr; All sketches</a>
+            <h1>Pocket Mice</h1>
+        </header>
+        <div class="toolbar">
+            <span class="group" role="group" aria-label="Paint">
+                <span>Paint</span>
+                <button data-brush="lava">Lava</button>
+                <button data-brush="sand">Sand</button>
+            </span>
+            <span class="divider"></span>
+            <button id="owls">Owls on</button>
+            <label for="mutation">Mutation</label>
+            <input id="mutation" type="range" min="0" max="5" step="0.5" value="2">
+            <span id="mutation-value" class="stat" style="min-width: 2.5em">2%</span>
+            <span class="divider"></span>
+            <span class="group" role="group" aria-label="Speed">
+                <span>Speed</span>
+                <button data-speed="1">1&times;</button>
+                <button data-speed="5">5&times;</button>
+                <button data-speed="20">20&times;</button>
+            </span>
+            <button id="pause">Pause</button>
+            <button id="reset">Reset</button>
+        </div>
+        <main id="stage"></main>
+        <p class="controls">Drag to paint lava or sand &middot; click a mouse to inspect it &middot; try <kbd>20&times;</kbd> to watch the generations go by &middot; <kbd>Space</kbd> pause</p>
+        <p class="credit">A guest sketch, designed and written by Claude (Anthropic).</p>
+    </body>
+</html>

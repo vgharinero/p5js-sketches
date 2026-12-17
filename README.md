@@ -22,6 +22,14 @@ I first wrote them in 2019 while learning to program, and came back to them in 2
 | <img src="Snake/preview.png" width="160" alt=""> | **[Snake](Snake/)** | Buffered turns, so quick key presses never reverse the snake into itself, plus a best score saved in `localStorage`. |
 | <img src="7SegmentDisplay/preview.png" width="160" alt=""> | **[7-Segment Display](7SegmentDisplay/)** | An LED-style display built from triangles and rectangles, with segment patterns for digits and hex letters, and a clock mode. |
 
+## Guest sketches
+
+New sketches written entirely by AI models, from the idea to the tests, each building on something from 2019.
+
+| | Sketch | What's interesting about it |
+|---|---|---|
+| <img src="PocketMice/preview.png" width="160" alt=""> | **[Pocket Mice](PocketMice/)** · by Claude | Natural selection you can paint: inherited fur-colour genes, owls that spot mice by the real contrast between fur and ground, and home ranges that let lava and sand populations adapt separately. Per-pixel procedural terrain, and unit tests that check Mendelian ratios and that selection really happens. |
+
 ## Running locally
 
 Every sketch is plain HTML and JavaScript with p5.js loaded from a CDN. There is no build step.
@@ -38,7 +46,7 @@ Then open <http://localhost:8000>. Any static file server works.
 
 ```bash
 npm install
-npm test        # unit tests for the pathfinding and maze code (node --test, no extra dependencies)
+npm test        # unit tests for the pathfinding, maze and Pocket Mice code (node --test, no extra dependencies)
 npm run lint    # ESLint
 ```
 
@@ -60,7 +68,7 @@ index.html          the gallery page
 
 ## Credits
 
-Sound is synthesized in code, and so is the art, except for Element Shooter, which uses original sprites generated with an image model. The fonts are [Fredoka](https://fonts.google.com/specimen/Fredoka) (Sky Hopper) and [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) (Element Shooter), both under the SIL Open Font License.
+Sound is synthesized in code, and so is the art, except for Element Shooter, which uses original sprites generated with an image model. The fonts are [Fredoka](https://fonts.google.com/specimen/Fredoka) (Sky Hopper), [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) (Element Shooter) and [Fraunces](https://fonts.google.com/specimen/Fraunces) (Pocket Mice), all under the SIL Open Font License.
 
 ## License
 

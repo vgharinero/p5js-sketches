@@ -24,11 +24,12 @@ I first wrote them in 2019 while learning to program, and came back to them in 2
 
 ## Guest sketches
 
-New sketches written entirely by AI models, from the idea to the tests, each building on something from 2019.
+New sketches written entirely by AI models, from the idea to the tests, inspired by the projects I started in 2019.
 
 | | Sketch | What's interesting about it |
 |---|---|---|
 | <img src="PocketMice/preview.png" width="160" alt=""> | **[Pocket Mice](PocketMice/)** · by Claude | Natural selection you can paint: inherited fur-colour genes, owls that spot mice by the real contrast between fur and ground, and home ranges that let lava and sand populations adapt separately. Per-pixel procedural terrain, and unit tests that check Mendelian ratios and that selection really happens. |
+| <img src="Starwake/preview.png" width="160" alt=""> | **[Starwake](Starwake/)** · by Codex | Orbital billiards across six skies. A comet bends under gravity and bounces off planets to catch three stars in one shot. A single simulation drives the aiming guide and the flight, with tests for orbital motion, rebounds and a solution to every chart. |
 
 ## Running locally
 
@@ -46,7 +47,7 @@ Then open <http://localhost:8000>. Any static file server works.
 
 ```bash
 npm install
-npm test        # unit tests for the pathfinding, maze and Pocket Mice code (node --test, no extra dependencies)
+npm test        # unit tests for pathfinding, mazes, Pocket Mice and Starwake (node --test, no extra dependencies)
 npm run lint    # ESLint
 ```
 

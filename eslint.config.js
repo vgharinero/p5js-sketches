@@ -69,6 +69,8 @@ module.exports = [
             'AStar/scripts/maze.js',
             'PocketMice/scripts/genetics.js',
             'PocketMice/scripts/simulation.js',
+            'Starwake/scripts/orbit.js',
+            'Starwake/scripts/charts.js',
             'tests/**/*.js',
             'eslint.config.js',
         ],
@@ -84,6 +86,10 @@ module.exports = [
         files: ['PocketMice/scripts/*.js'],
         ignores: ['PocketMice/scripts/genetics.js'],
         languageOptions: { globals: { Genetics: 'readonly', Simulation: 'readonly' } },
+    },
+    {
+        files: ['Starwake/scripts/*.js'],
+        languageOptions: { globals: { Orbit: 'readonly', Charts: 'readonly' } },
     },
     {
         files: ['shared/sfx.js'],

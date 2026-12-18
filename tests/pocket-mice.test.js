@@ -1,8 +1,8 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 
-const Genetics = require('../PocketMice/scripts/genetics.js')
-const { World } = require('../PocketMice/scripts/simulation.js')
+const Genetics = require('../guests/pocket-mice/scripts/genetics.js')
+const { World } = require('../guests/pocket-mice/scripts/simulation.js')
 
 const { DARK: D, LIGHT: d, COLORS } = Genetics
 

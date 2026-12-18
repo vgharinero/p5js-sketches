@@ -1,8 +1,8 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 
-const Bodies = require('../Slipstream/scripts/bodies.js')
-const Fluid = require('../Slipstream/scripts/fluid.js')
+const Bodies = require('../guests/slipstream/scripts/bodies.js')
+const Fluid = require('../guests/slipstream/scripts/fluid.js')
 
 function runSteps(sim, steps, dt = 1 / 60)
 {

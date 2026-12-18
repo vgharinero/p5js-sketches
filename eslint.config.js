@@ -2,7 +2,7 @@
 //
 // Each sketch is a set of plain <script> files that share one global scope, so
 // every file gets two kinds of globals:
-//   - the p5.js API (tools/p5-globals.json), read-only, so that declaring e.g.
+//   - the p5.js API (lint/p5-globals.json), read-only, so that declaring e.g.
 //     `const LEFT = 2` is reported instead of silently breaking textAlign(LEFT);
 //   - the top-level names declared by the other scripts in the same sketch.
 const fs = require('node:fs')
@@ -10,7 +10,7 @@ const path = require('node:path')
 const js = require('@eslint/js')
 const globals = require('globals')
 
-const p5Globals = Object.fromEntries(require('./tools/p5-globals.json').globals.map(name => [name, 'readonly']))
+const p5Globals = Object.fromEntries(require('./lint/p5-globals.json').globals.map(name => [name, 'readonly']))
 const sharedGlobals = { sfx: 'readonly' }
 
 // Top-level `const|let|var|function|class Name` declarations in a script.
@@ -21,9 +21,11 @@ function topLevelNames(file)
     return [...source.matchAll(pattern)].map(match => match[1])
 }
 
-const sketchDirs = fs.readdirSync(__dirname, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && fs.existsSync(path.join(__dirname, entry.name, 'scripts')))
-    .map(entry => entry.name)
+// Every sketch lives in sketches/<name>/ or guests/<name>/ and keeps its code in scripts/.
+const sketchDirs = ['sketches', 'guests'].flatMap(group =>
+    fs.readdirSync(path.join(__dirname, group), { withFileTypes: true })
+        .filter(entry => entry.isDirectory() && fs.existsSync(path.join(__dirname, group, entry.name, 'scripts')))
+        .map(entry => path.posix.join(group, entry.name)))
 
 const perFileConfigs = sketchDirs.flatMap(dir =>
 {
@@ -65,14 +67,14 @@ module.exports = [
     {
         // Modules shared between the browser and Node (the unit tests import them).
         files: [
-            'AStar/scripts/pathfinding.js',
-            'AStar/scripts/maze.js',
-            'PocketMice/scripts/genetics.js',
-            'PocketMice/scripts/simulation.js',
-            'Slipstream/scripts/bodies.js',
-            'Slipstream/scripts/fluid.js',
-            'Starwake/scripts/orbit.js',
-            'Starwake/scripts/charts.js',
+            'sketches/a-star/scripts/pathfinding.js',
+            'sketches/a-star/scripts/maze.js',
+            'guests/pocket-mice/scripts/genetics.js',
+            'guests/pocket-mice/scripts/simulation.js',
+            'guests/slipstream/scripts/bodies.js',
+            'guests/slipstream/scripts/fluid.js',
+            'guests/starwake/scripts/orbit.js',
+            'guests/starwake/scripts/charts.js',
             'tests/**/*.js',
             'eslint.config.js',
         ],
@@ -80,21 +82,21 @@ module.exports = [
     },
     {
         // The A* modules register themselves as window.Pathfinding / window.Maze.
-        files: ['AStar/scripts/main.js'],
+        files: ['sketches/a-star/scripts/main.js'],
         languageOptions: { globals: { Pathfinding: 'readonly', Maze: 'readonly' } },
     },
     {
         // Pocket Mice's simulation registers itself as window.Genetics / window.Simulation.
-        files: ['PocketMice/scripts/*.js'],
-        ignores: ['PocketMice/scripts/genetics.js'],
+        files: ['guests/pocket-mice/scripts/*.js'],
+        ignores: ['guests/pocket-mice/scripts/genetics.js'],
         languageOptions: { globals: { Genetics: 'readonly', Simulation: 'readonly' } },
     },
     {
-        files: ['Slipstream/scripts/*.js'],
+        files: ['guests/slipstream/scripts/*.js'],
         languageOptions: { globals: { Bodies: 'readonly', Fluid: 'readonly' } },
     },
     {
-        files: ['Starwake/scripts/*.js'],
+        files: ['guests/starwake/scripts/*.js'],
         languageOptions: { globals: { Orbit: 'readonly', Charts: 'readonly' } },
     },
     {

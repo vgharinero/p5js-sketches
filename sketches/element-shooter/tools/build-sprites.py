@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Turns the full-size generated sprite sheets into the small sheets Element Shooter loads.
+
+Each source sheet is one horizontal row of equally spaced frames. This script:
+  1. cuts the row into its frames,
+  2. crops every frame to the box that holds the drawing in *all* frames, so
+     motion inside the animation (bobbing, lunging) is kept,
+  3. scales the frames down and saves them as a WebP strip, and writes
+     scripts/sprite-data.js with each sheet's frame count and on-screen size.
+
+Sheets are stored at twice their on-screen size so they stay sharp on high-DPI
+screens. Usage:
+
+    python3 sketches/element-shooter/tools/build-sprites.py <folder with the source sheets> sketches/element-shooter/sprites
+
+Needs Pillow (pip install pillow).
+"""
+
+import json
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+STORE_SCALE = 2  # pixels stored per on-screen pixel
+WEBP_QUALITY = 90
+
+# output name: (source file, frame count, on-screen height of the cropped frame)
+SHEETS = {
+    'hero_leaf': ('leaf_hedgedog.png', 11, 74),
+    'hero_tide': ('water_axolotl.png', 12, 84),
+    'hero_ember': ('fire_fox.png', 12, 70),
+
+    'enemy_leaf_1': ('leaf_caterpillar.png', 8, 44),
+    'enemy_tide_1': ('water_caterpillar.png', 8, 44),
+    'enemy_ember_1': ('fire_caterpillar.png', 8, 46),
+    'enemy_leaf_2': ('leaf_chrysalis.png', 8, 84),
+    'enemy_tide_2': ('water_chrysalis.png', 8, 84),
+    'enemy_ember_2': ('fire_chrysalis.png', 8, 84),
+    'enemy_leaf_3': ('leaf_moth.png', 8, 100),
+    'enemy_tide_3': ('water_moth.png', 8, 100),
+    'enemy_ember_3': ('fire_moth.png', 8, 96),
+
+    'shot_leaf': ('leaf_shot.png', 8, 30),
+    'shot_tide': ('water_shot.png', 8, 16),
+    'shot_ember': ('fire_shot.png', 8, 20),
+
+    'hit_leaf': ('leaf_impact.png', 8, 64),
+    'hit_tide': ('water_impact.png', 8, 56),
+    'hit_ember': ('fire_impact.png', 8, 64),
+    'player_hurt': ('player_hurt.png', 8, 70),
+    'level_up': ('level_up.png', 8, 170),
+}
+
+# Background layers: (source file, on-screen width; the height follows the aspect ratio)
+BACKGROUNDS = {
+    'bg_sky': ('bg_sky.jpeg', 960),
+    'bg_far': ('bg_far.png', 960),
+    'bg_near': ('bg_near.png', 960),
+}
+
+ALPHA_THRESHOLD = 16
+
+
+def frame_boxes(width, height, count):
+    """Splits a row into `count` cells; the sheets are not always a whole number of pixels per cell."""
+    return [(round(i * width / count), 0, round((i + 1) * width / count), height) for i in range(count)]
+
+
+def union_bbox(frames):
+    boxes = [f.getchannel('A').point(lambda v: 255 if v > ALPHA_THRESHOLD else 0).getbbox() for f in frames]
+    boxes = [b for b in boxes if b]
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+
+def build_sheet(source, count, height):
+    sheet = Image.open(source).convert('RGBA')
+    cells = [sheet.crop(box) for box in frame_boxes(*sheet.size, count)]
+    # Cells can differ by a pixel in width; pad them to the same size before cropping.
+    cell_w = max(c.width for c in cells)
+    padded = []
+    for cell in cells:
+        canvas = Image.new('RGBA', (cell_w, sheet.height), (0, 0, 0, 0))
+        canvas.paste(cell, ((cell_w - cell.width) // 2, 0))
+        padded.append(canvas)
+
+    box = union_bbox(padded)
+    crop_w, crop_h = box[2] - box[0], box[3] - box[1]
+    out_h = height * STORE_SCALE
+    out_w = round(crop_w * out_h / crop_h)
+    strip = Image.new('RGBA', (out_w * count, out_h), (0, 0, 0, 0))
+    for i, frame in enumerate(padded):
+        strip.paste(frame.crop(box).resize((out_w, out_h), Image.LANCZOS), (i * out_w, 0))
+    return strip, {'frames': count, 'w': out_w // STORE_SCALE, 'h': height}
+
+
+def main():
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    src, dst = Path(sys.argv[1]).expanduser(), Path(sys.argv[2])
+    dst.mkdir(parents=True, exist_ok=True)
+    manifest = {}
+
+    for name, (file, count, height) in SHEETS.items():
+        strip, info = build_sheet(src / file, count, height)
+        strip.save(dst / f'{name}.webp', quality=WEBP_QUALITY, method=4)
+        manifest[name] = info
+        print(f'{name}: {count} frames of {info["w"]}x{info["h"]}')
+
+    for name, (file, width) in BACKGROUNDS.items():
+        image = Image.open(src / file)
+        image = image.convert('RGBA' if image.mode == 'RGBA' else 'RGB')
+        out_w = width * STORE_SCALE
+        out_h = round(image.height * out_w / image.width)
+        image = image.resize((out_w, out_h), Image.LANCZOS)
+        image.save(dst / f'{name}.webp', quality=WEBP_QUALITY, method=4)
+        manifest[name] = {'w': width, 'h': out_h // STORE_SCALE}
+        print(f'{name}: {width}x{out_h // STORE_SCALE}')
+
+    # Written as a script rather than JSON so the game can read it without an extra async load.
+    data = json.dumps(manifest, indent=4).replace('"', "'")
+    (dst.parent / 'scripts' / 'sprite-data.js').write_text(
+        '// Generated by sketches/element-shooter/tools/build-sprites.py: frame counts and on-screen sizes of the sprite sheets.\n'
+        f'const SPRITE_SHEETS = {data}\n')
+
+
+if __name__ == '__main__':
+    main()

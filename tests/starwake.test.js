@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { trace, positionAt, SPEEDS, COMET_RADIUS, REACH, LIMIT } = require('../Starwake/scripts/orbit.js')
-const charts = require('../Starwake/scripts/charts.js')
+const { trace, positionAt, SPEEDS, COMET_RADIUS, REACH, LIMIT } = require('../guests/starwake/scripts/orbit.js')
+const charts = require('../guests/starwake/scripts/charts.js')
 
 function near(actual, expected, tolerance = 1e-7)
 {

@@ -69,6 +69,8 @@ module.exports = [
             'AStar/scripts/maze.js',
             'PocketMice/scripts/genetics.js',
             'PocketMice/scripts/simulation.js',
+            'Slipstream/scripts/bodies.js',
+            'Slipstream/scripts/fluid.js',
             'Starwake/scripts/orbit.js',
             'Starwake/scripts/charts.js',
             'tests/**/*.js',
@@ -86,6 +88,10 @@ module.exports = [
         files: ['PocketMice/scripts/*.js'],
         ignores: ['PocketMice/scripts/genetics.js'],
         languageOptions: { globals: { Genetics: 'readonly', Simulation: 'readonly' } },
+    },
+    {
+        files: ['Slipstream/scripts/*.js'],
+        languageOptions: { globals: { Bodies: 'readonly', Fluid: 'readonly' } },
     },
     {
         files: ['Starwake/scripts/*.js'],

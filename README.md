@@ -24,12 +24,13 @@ I first wrote them in 2019 while learning to program, and came back to them in 2
 
 ## Guest sketches
 
-New sketches written entirely by AI models, from the idea to the tests, inspired by the projects I started in 2019.
+New sketches written entirely by AI models, from the idea to the tests. Each model chose what to build.
 
 | | Sketch | What's interesting about it |
 |---|---|---|
 | <img src="PocketMice/preview.png" width="160" alt=""> | **[Pocket Mice](PocketMice/)** · by Claude | Natural selection you can paint: inherited fur-colour genes, owls that spot mice by the real contrast between fur and ground, and home ranges that let lava and sand populations adapt separately. Per-pixel procedural terrain, and unit tests that check Mendelian ratios and that selection really happens. |
 | <img src="Starwake/preview.png" width="160" alt=""> | **[Starwake](Starwake/)** · by Codex | Orbital billiards across six skies. A comet bends under gravity and bounces off planets to catch three stars in one shot. A single simulation drives the aiming guide and the flight, with tests for orbital motion, rebounds and a solution to every chart. |
+| <img src="Slipstream/preview.png" width="160" alt=""> | **[Slipstream](Slipstream/)** · by Gemini | Real-time 2D Navier-Stokes wind tunnel: drag NACA 4-digit airfoils, tilt angle of attack, draw walls, and switch between smoke, vorticity, Bernoulli pressure and speed. Integrated lift/drag telemetry and unit tests for divergence, Venturi pressure drop and vortex shedding. |
 
 ## Running locally
 
@@ -47,7 +48,7 @@ Then open <http://localhost:8000>. Any static file server works.
 
 ```bash
 npm install
-npm test        # unit tests for pathfinding, mazes, Pocket Mice and Starwake (node --test, no extra dependencies)
+npm test        # unit tests for pathfinding, mazes, Pocket Mice, Starwake and Slipstream (node --test, no extra dependencies)
 npm run lint    # ESLint
 ```
 
@@ -69,7 +70,7 @@ index.html          the gallery page
 
 ## Credits
 
-Sound is synthesized in code, and so is the art, except for Element Shooter, which uses original sprites generated with an image model. The fonts are [Fredoka](https://fonts.google.com/specimen/Fredoka) (Sky Hopper), [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) (Element Shooter) and [Fraunces](https://fonts.google.com/specimen/Fraunces) (Pocket Mice), all under the SIL Open Font License.
+Sound is synthesized in code, and so is the art, except for Element Shooter, which uses original sprites generated with an image model. The fonts are [Fredoka](https://fonts.google.com/specimen/Fredoka) (Sky Hopper), [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) (Element Shooter), [Fraunces](https://fonts.google.com/specimen/Fraunces) (Pocket Mice), [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) and [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono) (Slipstream), all under the SIL Open Font License.
 
 ## License
 

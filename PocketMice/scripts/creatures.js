@@ -25,22 +25,6 @@ function forgetStyles()
     }
 }
 
-// Canvas blur for soft shadows, where the browser supports it.
-function withBlur(amount, draw)
-{
-    const context = drawingContext
-    const supported = 'filter' in context
-    if (supported)
-    {
-        context.filter = `blur(${amount}px)`
-    }
-    draw()
-    if (supported)
-    {
-        context.filter = 'none'
-    }
-}
-
 // ---------- Plants ----------
 
 // Creosote bushes are drawn once into their own small canvas.
@@ -133,54 +117,14 @@ function mouseStyles(mouse)
 }
 
 // A pocket mouse: big hind quarters, small head, long tufted tail.
-// options: scale, still (no tail wiggle)
-function drawMouse(mouse, time, options = {})
+// The body is drawn here in mouse space, facing +x; the tail is added by the callers.
+function drawMouseBody(context, style, stretch, frozen)
 {
-    const context = drawingContext
-    const style = mouseStyles(mouse)
-    const s = (options.scale || 1) * (0.55 + 0.45 * Math.min(1, mouse.age / Simulation.MATURE_AGE))
-    const moving = mouse.speed > 4
-    // A hop squashes and stretches the body along its heading.
-    const stretch = 1 + (moving ? Math.sin(mouse.hop * 1.3) : 0) * 0.09
-    const wiggle = options.still || mouse.frozen ? 0 : Math.sin(time * 7 + mouse.id) * (moving ? 0.25 : 0.1)
-    const tailY = u => Math.sin(u * 3 + time * 5 + mouse.id) * wiggle * 9 * u + u * u * 2
-
-    context.save()
-    context.translate(mouse.x, mouse.y)
-    context.rotate(mouse.heading)
-    context.scale(s, s)
-
-    context.fillStyle = SHADOW
-    context.beginPath()
-    ellipsePath(context, 0.5, 2.4, 18 * stretch, 10)
-    context.fill()
-
-    // Tail: a thin curve with a dark tuft at the end.
-    context.strokeStyle = style.edge
-    context.lineWidth = 1.5
-    context.lineCap = 'round'
-    context.lineJoin = 'round'
-    context.beginPath()
-    for (let i = 0; i <= 8; i++)
-    {
-        const u = i / 8
-        if (i === 0)
-        {
-            context.moveTo(-7, tailY(0))
-        }
-        else
-        {
-            context.lineTo(-7 - u * 15, tailY(u))
-        }
-    }
-    context.stroke()
-
     // Haunches, then the head and shoulders, with a lighter stripe down the back.
     // Ears perk up when the mouse freezes.
-    const earOut = mouse.frozen ? 4.4 : 3.8
+    const earOut = frozen ? 4.4 : 3.8
     context.fillStyle = style.edge
     context.beginPath()
-    ellipsePath(context, -22, tailY(1), 4, 2.6)
     ellipsePath(context, -2 * stretch, 0, 15.5 * stretch, 11.5)
     context.fill()
     context.fillStyle = style.body
@@ -220,6 +164,159 @@ function drawMouse(mouse, time, options = {})
         context.lineTo(12.6, side * 0.6)
     }
     context.stroke()
+}
+
+// A thin curving tail with a dark tuft at the end.
+function drawMouseTail(context, style, tailY)
+{
+    context.strokeStyle = style.edge
+    context.lineWidth = 1.5
+    context.lineCap = 'round'
+    context.lineJoin = 'round'
+    context.beginPath()
+    context.moveTo(-7, tailY(0))
+    for (let i = 1; i <= 6; i++)
+    {
+        const u = i / 6
+        context.lineTo(-7 - u * 15, tailY(u))
+    }
+    context.stroke()
+    context.fillStyle = style.edge
+    context.beginPath()
+    ellipsePath(context, -22, tailY(1), 4, 2.6)
+    context.fill()
+}
+
+function mouseMotion(mouse, time, still)
+{
+    const s = 0.55 + 0.45 * Math.min(1, mouse.age / Simulation.MATURE_AGE)
+    const moving = mouse.speed > 4
+    // A hop squashes and stretches the body along its heading.
+    const stretch = 1 + (moving ? Math.sin(mouse.hop * 1.3) : 0) * 0.09
+    const wiggle = still || mouse.frozen ? 0 : Math.sin(time * 7 + mouse.id) * (moving ? 0.25 : 0.1)
+    const tailY = u => Math.sin(u * 3 + time * 5 + mouse.id) * wiggle * 9 * u + u * u * 2
+    return { s, stretch, tailY }
+}
+
+// One mouse drawn as vectors, for the inspector's enlarged portrait.
+// options: scale, still (no tail wiggle)
+function drawMouse(mouse, time, options = {})
+{
+    const context = drawingContext
+    const style = mouseStyles(mouse)
+    const { s, stretch, tailY } = mouseMotion(mouse, time, options.still)
+
+    context.save()
+    context.translate(mouse.x, mouse.y)
+    context.rotate(mouse.heading)
+    context.scale(s * (options.scale || 1), s * (options.scale || 1))
+    context.fillStyle = SHADOW
+    context.beginPath()
+    ellipsePath(context, 0.5, 2.4, 18 * stretch, 10)
+    context.fill()
+    drawMouseTail(context, style, tailY)
+    drawMouseBody(context, style, stretch, mouse.frozen)
+    context.restore()
+    forgetStyles()
+}
+
+// Bodies and their shadows are rendered once per fur colour and pose, at
+// twice their size, into one shared atlas canvas: a crowd of mice then costs
+// one image per mouse per frame, all from the same source.
+const MOUSE_SPRITE = { left: 12, top: 8, width: 27, height: 16, scale: 2, columns: 10, rows: 8 }
+const mouseSlots = new Map()
+let mouseAtlas = null
+
+function mouseSprite(style, frozen)
+{
+    const key = style.body + frozen
+    let slot = mouseSlots.get(key)
+    if (slot === undefined)
+    {
+        const { left, top, width, height, scale, columns, rows } = MOUSE_SPRITE
+        if (!mouseAtlas)
+        {
+            mouseAtlas = document.createElement('canvas')
+            mouseAtlas.width = columns * width * scale
+            mouseAtlas.height = rows * height * scale
+        }
+        // Fur comes in a few dozen shades, so the atlas never really fills up;
+        // if it ever did, the oldest slot is reused.
+        slot = mouseSlots.size % (columns * rows)
+        mouseSlots.set(key, slot)
+        const context = mouseAtlas.getContext('2d')
+        const x = (slot % columns) * width
+        const y = Math.floor(slot / columns) * height
+        context.setTransform(scale, 0, 0, scale, 0, 0)
+        context.clearRect(x, y, width, height)
+        context.translate(x + left, y + top)
+        context.fillStyle = SHADOW
+        context.beginPath()
+        ellipsePath(context, 0.5, 2.4, 18, 10)
+        context.fill()
+        drawMouseBody(context, style, 1, frozen)
+    }
+    return slot
+}
+
+// Every mouse on the field: tails in one path per colour, worked out in
+// world space, then each body is a single image from the atlas.
+function drawMice(mice, time)
+{
+    const context = drawingContext
+    const density = pixelDensity()
+    const { left, top, width, height, scale, columns } = MOUSE_SPRITE
+    const poses = mice.map(mouse =>
+    {
+        const { s, stretch, tailY } = mouseMotion(mouse, time, false)
+        const cos = Math.cos(mouse.heading) * s
+        const sin = Math.sin(mouse.heading) * s
+        // Mouse space to world space.
+        const at = (u, v) => [mouse.x + u * cos - v * sin, mouse.y + u * sin + v * cos]
+        return { mouse, s, stretch, tailY, cos, sin, at, style: mouseStyles(mouse) }
+    })
+
+    const byColor = new Map()
+    for (const pose of poses)
+    {
+        const group = byColor.get(pose.style.edge)
+        group ? group.push(pose) : byColor.set(pose.style.edge, [pose])
+    }
+    context.lineWidth = 1.3
+    context.lineCap = 'round'
+    context.lineJoin = 'round'
+    for (const [color, group] of byColor)
+    {
+        context.strokeStyle = color
+        context.fillStyle = color
+        context.beginPath()
+        for (const { tailY, at } of group)
+        {
+            context.moveTo(...at(-7, tailY(0)))
+            for (let i = 1; i <= 6; i++)
+            {
+                context.lineTo(...at(-7 - i * 2.5, tailY(i / 6)))
+            }
+        }
+        context.stroke()
+        context.beginPath()
+        for (const { mouse, s, tailY, at } of group)
+        {
+            const [x, y] = at(-22, tailY(1))
+            ellipsePath(context, x, y, 4 * s, 2.6 * s, mouse.heading)
+        }
+        context.fill()
+    }
+
+    context.save()
+    for (const { mouse, stretch, cos, sin, style } of poses)
+    {
+        const slot = mouseSprite(style, mouse.frozen)
+        const sx = (slot % columns) * width * scale
+        const sy = Math.floor(slot / columns) * height * scale
+        context.setTransform(cos * stretch * density, sin * stretch * density, -sin * density, cos * density, mouse.x * density, mouse.y * density)
+        context.drawImage(mouseAtlas, sx, sy, width * scale, height * scale, -left, -top, width, height)
+    }
     context.restore()
     forgetStyles()
 }
@@ -248,14 +345,15 @@ const OWL_COLORS = {
 }
 
 // An owl seen from above, facing +x, with broad fingered wings. In silhouette
-// mode everything is drawn in the current fill, for the shadow.
-function drawOwlShape(span, silhouette)
+// mode everything is drawn in the current fill, for the shadow. g is where to
+// draw: the sketch itself, or an offscreen p5.Graphics.
+function drawOwlShape(span, silhouette, g = window)
 {
     const paint = color =>
     {
         if (!silhouette)
         {
-            fill(...color)
+            g.fill(...color)
         }
     }
     const W = 50 * span + 10
@@ -267,57 +365,57 @@ function drawOwlShape(span, silhouette)
         // Five primaries fan out from the wingtip like fingers.
         for (let f = 0; f < 5; f++)
         {
-            push()
-            translate(-1 - f * 1.6, y(W * 0.84))
-            rotate(side * (Math.PI / 2 + 0.55 - f * 0.3))
+            g.push()
+            g.translate(-1 - f * 1.6, y(W * 0.84))
+            g.rotate(side * (Math.PI / 2 + 0.55 - f * 0.3))
             paint(OWL_COLORS.flight)
-            ellipse(10, 0, 24, 6.5)
+            g.ellipse(10, 0, 24, 6.5)
             if (!silhouette)
             {
-                stroke(...OWL_COLORS.bar, 160)
-                strokeWeight(1.1)
-                line(8, -2.8, 8, 2.8)
-                line(15, -2.4, 15, 2.4)
-                noStroke()
+                g.stroke(...OWL_COLORS.bar, 160)
+                g.strokeWeight(1.1)
+                g.line(8, -2.8, 8, 2.8)
+                g.line(15, -2.4, 15, 2.4)
+                g.noStroke()
             }
-            pop()
+            g.pop()
         }
 
         // The arm of the wing: swept leading edge, rounded trailing edge.
         paint(OWL_COLORS.flight)
-        beginShape()
-        vertex(6, y(5))
-        bezierVertex(13, y(W * 0.25), 13, y(W * 0.48), 9, y(W * 0.62))
-        bezierVertex(6, y(W * 0.76), 4, y(W * 0.86), 1, y(W * 0.9))
-        vertex(-7, y(W * 0.87))
-        bezierVertex(-14, y(W * 0.72), -16, y(W * 0.4), -12, y(6))
-        endShape(CLOSE)
+        g.beginShape()
+        g.vertex(6, y(5))
+        g.bezierVertex(13, y(W * 0.25), 13, y(W * 0.48), 9, y(W * 0.62))
+        g.bezierVertex(6, y(W * 0.76), 4, y(W * 0.86), 1, y(W * 0.9))
+        g.vertex(-7, y(W * 0.87))
+        g.bezierVertex(-14, y(W * 0.72), -16, y(W * 0.4), -12, y(6))
+        g.endShape(g.CLOSE)
 
         if (!silhouette)
         {
             // Pale bars across the secondaries.
-            noFill()
-            stroke(...OWL_COLORS.bar, 130)
-            strokeWeight(1.3)
+            g.noFill()
+            g.stroke(...OWL_COLORS.bar, 130)
+            g.strokeWeight(1.3)
             for (let k = 0; k < 3; k++)
             {
                 const x = -4.5 - k * 3.2
-                bezier(x, y(7), x - 1.5, y(W * 0.3), x - 1.5, y(W * 0.55), x + 1 + k, y(W * 0.8 - k * 4))
+                g.bezier(x, y(7), x - 1.5, y(W * 0.3), x - 1.5, y(W * 0.55), x + 1 + k, y(W * 0.8 - k * 4))
             }
-            noStroke()
+            g.noStroke()
 
             // Coverts: the lighter, spotted front half of the wing.
             paint(OWL_COLORS.covert)
-            beginShape()
-            vertex(6, y(5))
-            bezierVertex(13, y(W * 0.25), 13, y(W * 0.48), 9, y(W * 0.62))
-            bezierVertex(6, y(W * 0.7), 1, y(W * 0.68), -1, y(W * 0.56))
-            bezierVertex(-2.5, y(W * 0.36), -2.5, y(W * 0.2), -1, y(5))
-            endShape(CLOSE)
+            g.beginShape()
+            g.vertex(6, y(5))
+            g.bezierVertex(13, y(W * 0.25), 13, y(W * 0.48), 9, y(W * 0.62))
+            g.bezierVertex(6, y(W * 0.7), 1, y(W * 0.68), -1, y(W * 0.56))
+            g.bezierVertex(-2.5, y(W * 0.36), -2.5, y(W * 0.2), -1, y(5))
+            g.endShape(g.CLOSE)
             paint(OWL_COLORS.spot)
             for (let k = 0; k < 6; k++)
             {
-                circle(2 + (k % 3) * 2.6, y(W * (0.16 + k * 0.075)), 2)
+                g.circle(2 + (k % 3) * 2.6, y(W * (0.16 + k * 0.075)), 2)
             }
         }
     }
@@ -326,57 +424,89 @@ function drawOwlShape(span, silhouette)
     paint(OWL_COLORS.flight)
     for (const a of [-0.35, 0, 0.35])
     {
-        push()
-        translate(-17, 0)
-        rotate(Math.PI + a)
-        ellipse(8, 0, 18, 8)
-        pop()
+        g.push()
+        g.translate(-17, 0)
+        g.rotate(Math.PI + a)
+        g.ellipse(8, 0, 18, 8)
+        g.pop()
     }
     paint(OWL_COLORS.body)
-    ellipse(-3, 0, 36, 21)
+    g.ellipse(-3, 0, 36, 21)
     paint(OWL_COLORS.tuft)
-    triangle(10, -5, 21, -10.5, 16, -2)
-    triangle(10, 5, 21, 10.5, 16, 2)
+    g.triangle(10, -5, 21, -10.5, 16, -2)
+    g.triangle(10, 5, 21, 10.5, 16, 2)
     paint(OWL_COLORS.head)
-    circle(12, 0, 19)
+    g.circle(12, 0, 19)
     if (!silhouette)
     {
         paint(OWL_COLORS.spot)
         for (let k = 0; k < 5; k++)
         {
-            ellipse(-14 + k * 4.5, k % 2 ? 2.2 : -2.2, 3.4, 1.8)
+            g.ellipse(-14 + k * 4.5, k % 2 ? 2.2 : -2.2, 3.4, 1.8)
         }
         paint(OWL_COLORS.covert)
-        ellipse(13.5, 0, 7, 10)
+        g.ellipse(13.5, 0, 7, 10)
         paint(OWL_COLORS.spot)
-        circle(11, -3, 1.6)
-        circle(11, 3, 1.6)
-        circle(15, 0, 1.6)
+        g.circle(11, -3, 1.6)
+        g.circle(11, 3, 1.6)
+        g.circle(15, 0, 1.6)
     }
+}
+
+// Owls are drawn once for a handful of wing spans and the nearest one is
+// reused. The shadow is a blurred silhouette, which is slow to blur every frame.
+const OWL_SPRITE = { size: 200, steps: 12, minSpan: 0.4 }
+const owlSprites = { shadow: null, owl: null }
+
+function owlSprite(span, silhouette)
+{
+    const { size, steps, minSpan } = OWL_SPRITE
+    const kind = silhouette ? 'shadow' : 'owl'
+    if (!owlSprites[kind])
+    {
+        owlSprites[kind] = []
+        for (let i = 0; i < steps; i++)
+        {
+            const g = createGraphics(size, size)
+            // The owl grows as it lifts, so it is rendered at twice its size.
+            g.pixelDensity(silhouette ? 1 : 2)
+            g.noStroke()
+            g.fill(28, 18, 10)
+            g.translate(size / 2, size / 2)
+            if (silhouette && 'filter' in g.drawingContext)
+            {
+                g.drawingContext.filter = 'blur(3px)'
+            }
+            drawOwlShape(minSpan + (1 - minSpan) * i / (steps - 1), silhouette, g)
+            owlSprites[kind].push(g)
+        }
+    }
+    const i = Math.round((span - minSpan) / (1 - minSpan) * (steps - 1))
+    return owlSprites[kind][Math.max(0, Math.min(steps - 1, i))]
+}
+
+function drawOwlSprite(owl, x, y, scaleBy, silhouette)
+{
+    const half = OWL_SPRITE.size / 2
+    push()
+    translate(x, y)
+    rotate(owl.heading)
+    scale(scaleBy)
+    image(owlSprite(owlSpan(owl), silhouette), -half, -half, half * 2, half * 2)
+    pop()
 }
 
 function drawOwlShadow(owl)
 {
     const lift = owl.height
-    push()
-    translate(owl.x + 30 * lift, owl.y + 38 * lift)
-    rotate(owl.heading)
-    scale(0.9 + 0.2 * (1 - lift))
-    noStroke()
-    fill(28, 18, 10, 55 + 60 * (1 - lift))
-    withBlur(1.5 + lift * 2.5, () => drawOwlShape(owlSpan(owl), true))
-    pop()
+    drawingContext.globalAlpha = (55 + 60 * (1 - lift)) / 255
+    drawOwlSprite(owl, owl.x + 30 * lift, owl.y + 38 * lift, 0.9 + 0.2 * (1 - lift), true)
+    drawingContext.globalAlpha = 1
 }
 
 function drawOwl(owl)
 {
-    push()
-    translate(owl.x, owl.y)
-    rotate(owl.heading)
-    scale(1 + 0.3 * owl.height)
-    noStroke()
-    drawOwlShape(owlSpan(owl), false)
-    pop()
+    drawOwlSprite(owl, owl.x, owl.y, 1 + 0.3 * owl.height, false)
 }
 
 // ---------- Effects ----------
@@ -422,39 +552,44 @@ const effects = {
 
     draw()
     {
+        const context = drawingContext
         for (const e of this.list)
         {
             const t = e.age / e.life
-            push()
-            translate(e.x, e.y)
+            context.beginPath()
             if (e.kind === 'feather')
             {
-                rotate(e.angle)
-                noStroke()
-                fill(196, 176, 150, 255 * (1 - t))
-                ellipse(0, 0, 6, 2.2)
+                context.fillStyle = `rgba(196, 176, 150, ${1 - t})`
+                ellipsePath(context, e.x, e.y, 6, 2.2, e.angle)
+                context.fill()
             }
             else if (e.kind === 'ring')
             {
-                noFill()
-                stroke(...e.color, 220 * (1 - t))
-                strokeWeight(2 * (1 - t) + 0.5)
-                circle(0, 0, 8 + t * 40)
+                context.strokeStyle = rgb(e.color, 220 * (1 - t))
+                context.lineWidth = 2 * (1 - t) + 0.5
+                context.arc(e.x, e.y, 4 + t * 20, 0, Math.PI * 2)
+                context.stroke()
             }
             else if (e.kind === 'spark')
             {
-                noStroke()
-                fill(255, 226, 140, 255 * (1 - t))
+                // A four-pointed star that grows and turns as it fades.
+                context.fillStyle = `rgba(255, 226, 140, ${1 - t})`
                 const r = 3 + t * 5
-                rotate(t * 2)
                 for (let k = 0; k < 4; k++)
                 {
-                    rotate(Math.PI / 2)
-                    triangle(0, -r * 2.2, -r * 0.35, 0, r * 0.35, 0)
+                    const a = t * 2 + (k + 1) * Math.PI / 2
+                    const cos = Math.cos(a)
+                    const sin = Math.sin(a)
+                    const point = (u, v) => [e.x + u * cos - v * sin, e.y + u * sin + v * cos]
+                    context.moveTo(...point(0, -r * 2.2))
+                    context.lineTo(...point(-r * 0.35, 0))
+                    context.lineTo(...point(r * 0.35, 0))
+                    context.closePath()
                 }
+                context.fill()
             }
-            pop()
         }
+        forgetStyles()
     },
 
     clear()

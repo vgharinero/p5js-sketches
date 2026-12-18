@@ -21,10 +21,12 @@ let selected = null
 let accumulator = 0
 let clock = 0
 let pointerInside = false        // is a mouse pointer (or a finger) over the canvas?
+let dirty = null                 // terrain area painted since the last frame
 
 function setup()
 {
     const canvas = createCanvas(WIDTH, HEIGHT).parent('stage')
+    pixelDensity(1)
     canvas.elt.addEventListener('pointerenter', () => (pointerInside = true))
     canvas.elt.addEventListener('pointerleave', () => (pointerInside = false))
     world = new Simulation.World()
@@ -55,6 +57,11 @@ function draw()
         effects.update(dt)
     }
 
+    if (dirty)
+    {
+        terrain.redraw(dirty)
+        dirty = null
+    }
     terrain.draw()
     drawSeeds(world.seeds)
     world.bushes.forEach((bush, i) => image(bushSprites[i], bush.x - bushSprites[i].width / 2, bush.y - bushSprites[i].height / 2))
@@ -67,10 +74,7 @@ function draw()
             drawMarker(target, target === selected)
         }
     }
-    for (const mouse of world.mice)
-    {
-        drawMouse(mouse, world.time)
-    }
+    drawMice(world.mice, world.time)
     effects.draw()
     world.owls.forEach(drawOwlShadow)
     world.owls.forEach(drawOwl)
@@ -248,9 +252,18 @@ function mouseReleased()
     painting = false
 }
 
+// The world changes at once; the ground art catches up once per frame.
 function paintAt(x, y)
 {
-    terrain.redraw(world.paint(x, y, BRUSH_RADIUS, brushTarget, 0.4))
+    const rect = world.paint(x, y, BRUSH_RADIUS, brushTarget, 0.4)
+    dirty = dirty
+        ? {
+            x: Math.min(dirty.x, rect.x),
+            y: Math.min(dirty.y, rect.y),
+            right: Math.max(dirty.right, rect.right),
+            bottom: Math.max(dirty.bottom, rect.bottom),
+        }
+        : rect
 }
 
 function keyPressed()
@@ -346,7 +359,7 @@ function togglePause()
 
 function reset()
 {
-    world.reset(70)
+    world.reset(50)
     selected = null
     accumulator = 0
     effects.clear()

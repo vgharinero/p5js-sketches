@@ -107,7 +107,7 @@ test('the population stays alive and within its limits', () =>
     for (let t = 0; t < 120; t += 5)
     {
         const census = run(world, 5)
-        assert.ok(census.total > 20 && census.total <= 200, `${census.total} mice at ${t} s`)
+        assert.ok(census.total > 20 && census.total <= 130, `${census.total} mice at ${t} s`)
     }
     assert.ok(world.births > 100)
     assert.ok(world.caught > 10)

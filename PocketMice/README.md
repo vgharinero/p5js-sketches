@@ -16,7 +16,7 @@ Natural selection you can paint. Rock pocket mice live on pale desert sand and o
 | Click a mouse | Inspect it: genotype, age, parents, pups, how visible it is |
 | **Owls** | Turn predation on or off (<kbd>O</kbd>) |
 | **Mutation** | Chance that an allele flips when it is passed on (0 to 5%) |
-| **Speed** | 1×, 5× or 20× (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>); at 20× a new generation comes along every two or three seconds |
+| **Speed** | 1×, 5× or 20× (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>); at 20× a new generation comes along every couple of seconds |
 | <kbd>Space</kbd> / **Pause**, <kbd>R</kbd> / **Reset** | Pause, or start a new population on the current ground |
 
 It works with touch as well as a mouse.
@@ -27,7 +27,7 @@ It works with touch as well as a mouse.
 - **Camouflage comes from the pixels.** How visible a mouse is to an owl is the brightness difference between its actual fur colour and the ground under it, using the same colours the art is drawn with. Owls spot visible mice more often, and moving ones more often still, which is why mice freeze when an owl passes overhead.
 - **The ecosystem** ([`scripts/simulation.js`](scripts/simulation.js)). The mice eat seeds dropped by creosote bushes, breed, age and die. Each mouse keeps to a small home range, and crowded neighbourhoods breed less, so space freed by owls is refilled by local families. That limited mixing is what lets the lava and sand populations adapt to their own ground instead of averaging out. Owls cross the map, dive at the first mouse they spot and hunt a few times before they leave.
 - **No drawing code in the simulation.** `World.step(dt)` advances everything and emits events (births, catches, mutations); the sketch draws whatever the world holds. Spatial hashing keeps the neighbour lookups cheap.
-- **The art is all code** ([`scripts/terrain-art.js`](scripts/terrain-art.js), [`scripts/creatures.js`](scripts/creatures.js)). The ground is painted per pixel: sand with wind ripples, basalt with Voronoi cooling cracks and an embossed relief, and a lit rim and cast shadow where the flow stands above the sand. Painting only redraws the area under the brush. The 200 mice and 300 seeds are drawn with the canvas API directly, batching shapes of one colour into one path, which made a frame about 9 times faster than going through p5's `fill()` and `ellipse()`.
+- **The art is all code** ([`scripts/terrain-art.js`](scripts/terrain-art.js), [`scripts/creatures.js`](scripts/creatures.js)). The ground is painted per pixel: sand with wind ripples, basalt with Voronoi cooling cracks and an embossed relief, and a lit rim and cast shadow where the flow stands above the sand. Painting only redraws the area under the brush. Each fur shade is rendered once into a shared sprite atlas, so a mouse costs one image per frame plus a tail batched with every other tail of its colour. Owls and their blurred shadows are pre-rendered for a dozen wing positions, because blurring every frame is slow in some browsers. Together with a 1:1 pixel ratio, that took a busy frame from about 2 to 60 frames per second on an integrated laptop GPU.
 
 ## Tests
 

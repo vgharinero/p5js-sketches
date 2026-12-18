@@ -16,10 +16,10 @@
 })(typeof self !== 'undefined' ? self : this, function (Genetics)
 {
     const CELL = 8                 // terrain cell size in pixels
-    const MATURE_AGE = 11          // seconds until a mouse can breed
-    const GESTATION = 6
-    const BREED_COOLDOWN = 8
-    const MAX_MICE = 200
+    const MATURE_AGE = 8           // seconds until a mouse can breed
+    const GESTATION = 4
+    const BREED_COOLDOWN = 6
+    const MAX_MICE = 130
     const HOME_RADIUS = 55
     const CROWD_RADIUS = 50
     const CROWD_LIMIT = 6
@@ -176,7 +176,7 @@
             this.seedHash = new SpatialHash(this.width, this.height, 40)
             this.generateTerrain(options.terrain || 'flow')
             this.placeBushes()
-            this.reset(options.mice !== undefined ? options.mice : 70)
+            this.reset(options.mice !== undefined ? options.mice : 50)
         }
 
         // A fresh population on the current terrain.
@@ -202,7 +202,7 @@
             }
             for (let i = 0; i < count; i++)
             {
-                const genome = i < Math.ceil(count * 0.1) ? [Genetics.DARK, Genetics.LIGHT] : [Genetics.LIGHT, Genetics.LIGHT]
+                const genome = i < Math.ceil(count * 0.3) ? [Genetics.DARK, Genetics.LIGHT] : [Genetics.LIGHT, Genetics.LIGHT]
                 const mouse = this.addMouse({
                     x: 30 + this.random() * (this.width - 60),
                     y: 30 + this.random() * (this.height - 60),
@@ -391,7 +391,7 @@
                 moveTimer: this.random(),
                 hop: this.random() * 10,
                 age,
-                lifespan: 150 + this.random() * 60,
+                lifespan: 105 + this.random() * 45,
                 energy: 0.6,
                 generation,
                 motherId,
